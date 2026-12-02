@@ -1391,43 +1391,152 @@ class Kasbank extends BaseController
         return view('layout/layout', $data);
     }
 
+    // public function bukukastable($bln, $thn, $akun)
+    // {
+    //     $model_Global =  model('Global_model', 'M_GLOBAL');
+    //     $session = session();
+    //     $cabang = $session->get('cabang');
+    //     $level = $session->get('level');
+    //     $akses = $model_Global->cek_menu_akses($level, 124);
+    //     $db = db_connect();
+    //     $tahun = $thn;
+    //     $bulan = $bln;
+
+    //     if ($thn != "1" && $thn !== "1" && $thn !== "1") {
+    //         $qsaldo = $db->table('ms_akunsaldo')->select('debet, kredit')->getWhere(['kodeakun' => $akun, 'bulan' => $bulan, 'tahun' => $tahun])->getRow();
+    //         if ($qsaldo) {
+    //             $saldo_db = $qsaldo->debet;
+    //             $saldo_kr = $qsaldo->kredit;
+    //         } else {
+    //             $saldo_db = 0;
+    //             $saldo_kr = 0;
+    //         }
+    //         $jenis_akun = $model_Global->_jenisakun($akun);
+    //         $saldo  = $saldo_db + $saldo_kr;
+    //         $query =
+    //             "SELECT tr_jurnal.novoucher from tr_jurnal inner join ms_akun on tr_jurnal.kodeakun = ms_akun.kodeakun
+    //             where YEAR(tanggal) ='$tahun' and month(tanggal) ='$bulan' and tr_jurnal.kodeakun = '$akun' GROUP BY novoucher order by tanggal, novoucher, nourut";
+    //     } else {
+    //         $query = "select * from tr_jurnal inner join ms_akun on tr_jurnal.kodeakun = ms_akun.kodeakun
+    //         where tanggal='0000-00-00' order by tanggal, nourut";
+    //         $saldo = 0;
+    //         $jenis_akun = "";
+    //     }
+    //     $res = $db->query($query)->getResult();
+    //     $result = array();
+    //     $data = [];
+    //     $count = 0;
+    //     $totdb  = 0;
+    //     $totkr  = 0;
+    //     $data[] = [
+    //         $count,
+    //         'SALDO',
+    //         '',
+    //         '',
+    //         '',
+    //         '',
+    //         $akses->uharga == 1 ? number_format($saldo) : '0',
+    //         '',
+    //     ];
+    //     foreach ($res as $value) {
+    //         $db = db_connect();
+    //         $builder = $db->table('tr_jurnal a');
+    //         $builder->select('a.novoucher, a.debet , a.kredit, a.kodeakun, a.wbs, a.keterangan, a.tanggal, a.jenis, b.namaakun');
+    //         $builder->join('ms_akun b', 'a.kodeakun = b.kodeakun');
+    //         $builder->where(['a.novoucher' => $value->novoucher, 'a.kodeakun !=' => $akun]);
+    //         $ResultDataList = $builder->get()->getResult();
+    //         foreach ($ResultDataList as $val) {
+    //             if ($val->kodeakun !== $akun) {
+    //                 $ResultDataKodekKodem = $db->query("SELECT * FROM ms_akun where kodek='$val->wbs'")->getRow();
+    //                 if (empty($ResultDataKodekKodem)) {
+    //                     $pemasukan = $val->kredit;
+    //                     $pengeluaran = $val->debet;
+    //                 } else {
+    //                     if ($val->jenis == 'KT') {
+    //                         $pemasukan = $val->kredit;
+    //                         $pengeluaran = 0;
+    //                     } else {
+    //                         $pemasukan = 0;
+    //                         $pengeluaran = $val->debet;
+    //                     }
+    //                 }
+    //                 if ($jenis_akun == "D") {
+    //                     $saldo = $saldo + $pemasukan - $pengeluaran;
+    //                 } else {
+    //                     $saldo = $saldo - $pengeluaran + $pemasukan;
+    //                 }
+    //                 $count++;
+    //                 $data[] = [
+    //                     $count,
+    //                     $val->novoucher,
+    //                     date('d-m-Y', strtotime($val->tanggal)),
+    //                     $val->keterangan,
+    //                     $akses->uharga == 1 ? number_format($pemasukan) : '0',
+    //                     $akses->uharga == 1 ? number_format($pengeluaran) : '0',
+    //                     $akses->uharga == 1 ? number_format($saldo) : '0',
+    //                     $val->namaakun,
+    //                 ];
+    //             }
+    //         }
+    //     }
+
+    //     $result = ['data' => $data];
+    //     echo json_encode($result);
+    // }
+
     public function bukukastable($bln, $thn, $akun)
     {
-        $model_Global =  model('Global_model', 'M_GLOBAL');
+        $model_Global = model('Global_model', 'M_GLOBAL');
         $session = session();
-        $cabang = $session->get('cabang');
         $level = $session->get('level');
         $akses = $model_Global->cek_menu_akses($level, 124);
         $db = db_connect();
+
         $tahun = $thn;
         $bulan = $bln;
-
-        if ($thn != "1" && $thn !== "1" && $thn !== "1") {
-            $qsaldo = $db->table('ms_akunsaldo')->select('debet, kredit')->getWhere(['kodeakun' => $akun, 'bulan' => $bulan, 'tahun' => $tahun])->getRow();
-            if ($qsaldo) {
-                $saldo_db = $qsaldo->debet;
-                $saldo_kr = $qsaldo->kredit;
-            } else {
-                $saldo_db = 0;
-                $saldo_kr = 0;
-            }
-            $jenis_akun = $model_Global->_jenisakun($akun);
-            $saldo  = $saldo_db + $saldo_kr;
-            $query =
-                "SELECT tr_jurnal.novoucher from tr_jurnal inner join ms_akun on tr_jurnal.kodeakun = ms_akun.kodeakun
-                where YEAR(tanggal) ='$tahun' and month(tanggal) ='$bulan' and tr_jurnal.kodeakun = '$akun' GROUP BY novoucher order by tanggal, novoucher, nourut";
-        } else {
-            $query = "select * from tr_jurnal inner join ms_akun on tr_jurnal.kodeakun = ms_akun.kodeakun
-            where tanggal='0000-00-00' order by tanggal, nourut";
-            $saldo = 0;
-            $jenis_akun = "";
-        }
-        $res = $db->query($query)->getResult();
-        $result = array();
         $data = [];
         $count = 0;
-        $totdb  = 0;
-        $totkr  = 0;
+
+        if ($thn != "1") {
+            // 1. Ambil Saldo Awal
+            $qsaldo = $db->table('ms_akunsaldo')
+                ->select('debet, kredit')
+                ->getWhere(['kodeakun' => $akun, 'bulan' => $bulan, 'tahun' => $tahun])
+                ->getRow();
+
+            $saldo_db = $qsaldo ? $qsaldo->debet : 0;
+            $saldo_kr = $qsaldo ? $qsaldo->kredit : 0;
+            $jenis_akun = $model_Global->_jenisakun($akun);
+            $saldo = $saldo_db + $saldo_kr;
+
+            // 2. Rentang tanggal agar Index database bekerja (lebih cepat dari YEAR/MONTH)
+            $tgl_awal = sprintf('%04d-%02d-01', $tahun, $bulan);
+            $tgl_akhir = date('Y-m-t', strtotime($tgl_awal));
+
+            // 3. Ambil seluruh data lawan transaksi dalam 1x Query
+            $sql = "SELECT 
+                        a.novoucher, a.debet, a.kredit, a.kodeakun, a.wbs, 
+                        a.keterangan, a.tanggal, a.jenis, b.namaakun,
+                        (SELECT 1 FROM ms_akun m WHERE m.kodek = a.wbs LIMIT 1) AS has_kodek
+                    FROM tr_jurnal a
+                    INNER JOIN ms_akun b ON a.kodeakun = b.kodeakun
+                    WHERE a.kodeakun != ?
+                    AND a.novoucher IN (
+                        SELECT DISTINCT novoucher 
+                        FROM tr_jurnal 
+                        WHERE kodeakun = ? 
+                            AND tanggal BETWEEN ? AND ?
+                    )
+                    ORDER BY a.tanggal ASC, a.novoucher ASC, a.nourut ASC";
+
+            $ResultDataList = $db->query($sql, [$akun, $akun, $tgl_awal, $tgl_akhir])->getResult();
+        } else {
+            $saldo = 0;
+            $jenis_akun = "";
+            $ResultDataList = [];
+        }
+
+        // Baris pertama (SALDO)
         $data[] = [
             $count,
             'SALDO',
@@ -1438,51 +1547,41 @@ class Kasbank extends BaseController
             $akses->uharga == 1 ? number_format($saldo) : '0',
             '',
         ];
-        foreach ($res as $value) {
-            $db = db_connect();
-            $builder = $db->table('tr_jurnal a');
-            $builder->select('a.novoucher, a.debet , a.kredit, a.kodeakun, a.wbs, a.keterangan, a.tanggal, a.jenis, b.namaakun');
-            $builder->join('ms_akun b', 'a.kodeakun = b.kodeakun');
-            $builder->where(['a.novoucher' => $value->novoucher, 'a.kodeakun !=' => $akun]);
-            $ResultDataList = $builder->get()->getResult();
-            foreach ($ResultDataList as $val) {
-                if ($val->kodeakun !== $akun) {
-                    $ResultDataKodekKodem = $db->query("SELECT * FROM ms_akun where kodek='$val->wbs'")->getRow();
-                    if (empty($ResultDataKodekKodem)) {
-                        $pemasukan = $val->kredit;
-                        $pengeluaran = $val->debet;
-                    } else {
-                        if ($val->jenis == 'KT') {
-                            $pemasukan = $val->kredit;
-                            $pengeluaran = 0;
-                        } else {
-                            $pemasukan = 0;
-                            $pengeluaran = $val->debet;
-                        }
-                    }
-                    if ($jenis_akun == "D") {
-                        $saldo = $saldo + $pemasukan - $pengeluaran;
-                    } else {
-                        $saldo = $saldo - $pengeluaran + $pemasukan;
-                    }
-                    $count++;
-                    $data[] = [
-                        $count,
-                        $val->novoucher,
-                        date('d-m-Y', strtotime($val->tanggal)),
-                        $val->keterangan,
-                        $akses->uharga == 1 ? number_format($pemasukan) : '0',
-                        $akses->uharga == 1 ? number_format($pengeluaran) : '0',
-                        $akses->uharga == 1 ? number_format($saldo) : '0',
-                        $val->namaakun,
-                    ];
+
+        // 4. Olah data di memori PHP (tanpa query database lagi di dalam loop)
+        foreach ($ResultDataList as $val) {
+            if (empty($val->has_kodek)) {
+                $pemasukan = $val->kredit;
+                $pengeluaran = $val->debet;
+            } else {
+                if ($val->jenis == 'KT') {
+                    $pemasukan = $val->kredit;
+                    $pengeluaran = 0;
+                } else {
+                    $pemasukan = 0;
+                    $pengeluaran = $val->debet;
                 }
             }
+
+            // Perhitungan saldo (rumus D dan non-D sebelumnya identik)
+            $saldo = $saldo + $pemasukan - $pengeluaran;
+
+            $count++;
+            $data[] = [
+                $count,
+                $val->novoucher,
+                date('d-m-Y', strtotime($val->tanggal)),
+                $val->keterangan,
+                $akses->uharga == 1 ? number_format($pemasukan) : '0',
+                $akses->uharga == 1 ? number_format($pengeluaran) : '0',
+                $akses->uharga == 1 ? number_format($saldo) : '0',
+                $val->namaakun,
+            ];
         }
 
-        $result = ['data' => $data];
-        echo json_encode($result);
+        return $this->response->setJSON(['data' => $data]);
     }
+
 
     public function laporan()
     {

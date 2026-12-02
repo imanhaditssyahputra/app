@@ -92,70 +92,206 @@ class Penjualan extends BaseController
 		return 'Just now';
 	}
 
-	// public function getMessageLog($data)
-	// {
-	// 	$model_Global =  model('Global_model', 'M_GLOBAL');
-	// 	$session = session();
-	// 	$level = $session->get('level');
-	// 	$cabang = $session->get('cabang');
-	// 	$db = db_connect();
-		
-	// 	$query = $db->table('logs')
-    //         ->like('detail', $data)
-    //         ->orderBy('date', 'ASC')
-    //         ->orderBy('id', 'ASC')
-    //         ->get()
-    //         ->getResult();
-		
-	// 	$html = '';
-	// 	$tanggal_terakhir = ''; // Variabel penanda untuk melacak tanggal sebelumnya
-
-	// 	foreach ($query as $value) {
-	// 		$Datauser = $db->table('userlogin')->getWhere(['uidlogin' => $value->userid])->getRow();
-			
-	// 		// Ambil format tanggal saja (tanpa jam) untuk pembanding
-	// 		$tanggal_sekarang = date('Y-m-d', strtotime($value->date));
-
-	// 		// JIKA TANGGAL BERBEDA DENGAN LOG SEBELUMNYA, CETAK GARIS TANGGAL BARU
-	// 		if ($tanggal_sekarang != $tanggal_terakhir) {
-	// 			$html .= '<div class="text-center my-4 position-relative">
-	// 						<hr class="position-absolute top-50 start-0 end-0 m-0 z-0">
-	// 						<span class="bg-light px-3 text-secondary fw-bold small position-relative z-1">' . date('d-M-Y', strtotime($value->date)) . '</span>
-	// 					</div>';
-				
-	// 			// Perbarui penanda dengan tanggal yang baru saja dicetak
-	// 			$tanggal_terakhir = $tanggal_sekarang; 
-	// 		}
-					
-	// 		$html .= '<div class="d-flex align-items-start mb-3 text-start">
-	// 					<div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center fw-bold me-3 shadow-sm" style="width: 38px; height: 38px; flex-shrink: 0;"> 
-	// 						<img class="rounded-circle header-profile-user" src="' . BASEURL . 'assets/puser/' . $Datauser->avatar . '" alt="Header Avatar"> 
-	// 					</div>
-
-	// 					<div>
-	// 						<div class="small">
-	// 							<span class="fw-bold text-dark">'.$value->userid.'</span>
-	// 							<span class="text-muted ms-1">'.date('d-M-Y H:i:s', strtotime($value->date)).'</span>
-	// 						</div>
-	// 						<div class="text-secondary small mt-1">
-	// 							<ul class="list-unstyled mb-0 ps-0">
-	// 								<li>'.$value->detail.'</li>
-	// 							</ul>
-	// 						</div>
-	// 					</div>
-	// 				</div>';
-	// 	}
-
-	// 	// CETAK SELURUH HTML SEKALIGUS DI LUAR LOOPING FOREACH
-	// 	echo $html; 
-	// }
-
-	
 	public function getMessageLog($data)
+	{
+		$model_Global =  model('Global_model', 'M_GLOBAL');
+		$session = session();
+		$level = $session->get('level');
+		$cabang = $session->get('cabang');
+		$db = db_connect();
+		
+		$query = $db->table('logs')
+            ->like('detail', $data)
+            ->orderBy('date', 'ASC')
+            ->orderBy('id', 'ASC')
+            ->get()
+            ->getResult();
+		
+		$html = '';
+		$tanggal_terakhir = ''; // Variabel penanda untuk melacak tanggal sebelumnya
+
+		foreach ($query as $value) {
+			$Datauser = $db->table('userlogin')->getWhere(['uidlogin' => $value->userid])->getRow();
+			
+			// Ambil format tanggal saja (tanpa jam) untuk pembanding
+			$tanggal_sekarang = date('Y-m-d', strtotime($value->date));
+
+			// JIKA TANGGAL BERBEDA DENGAN LOG SEBELUMNYA, CETAK GARIS TANGGAL BARU
+			if ($tanggal_sekarang != $tanggal_terakhir) {
+				$html .= '<div class="text-center my-4 position-relative">
+							<hr class="position-absolute top-50 start-0 end-0 m-0 z-0">
+							<span class="bg-light px-3 text-secondary fw-bold small position-relative z-1">' . date('d-M-Y', strtotime($value->date)) . '</span>
+						</div>';
+				
+				// Perbarui penanda dengan tanggal yang baru saja dicetak
+				$tanggal_terakhir = $tanggal_sekarang; 
+			}
+					
+			$html .= '<div class="d-flex align-items-start mb-3 text-start">
+						<div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center fw-bold me-3 shadow-sm" style="width: 38px; height: 38px; flex-shrink: 0;"> 
+							<img class="rounded-circle header-profile-user" src="' . BASEURL . 'assets/puser/' . $Datauser->avatar . '" alt="Header Avatar"> 
+						</div>
+
+						<div>
+							<div class="small">
+								<span class="fw-bold text-dark">'.$value->userid.'</span>
+								<span class="text-muted ms-1">'.date('d-M-Y H:i:s', strtotime($value->date)).'</span>
+							</div>
+							<div class="text-secondary small mt-1">
+								<ul class="list-unstyled mb-0 ps-0">
+									<li>'.$value->detail.'</li>
+								</ul>
+							</div>
+						</div>
+					</div>';
+		}
+
+		// CETAK SELURUH HTML SEKALIGUS DI LUAR LOOPING FOREACH
+		echo $html; 
+	}
+
+	public function getMessageLog1($data, $tipe)
+	{
+		$model_Global =  model('Global_model', 'M_GLOBAL');
+		$session = session();
+		$level = $session->get('level');
+		$cabang = $session->get('cabang');
+		$db = db_connect();
+
+		// 1. Inisialisasi variabel awal
+		$html = '';
+		$date = null;
+		$userid = '';
+		$detail = '';
+
+		if($tipe == 'SDP'){
+			$query = $db->table('ar_kirim')->getWhere(['kodekirim' => $data])->getRow();
+			$logSOP = $db->table('logs')->like('detail', $query->kodeso)->orderBy('date', 'ASC')->orderBy('id', 'ASC')->get()->getResult();
+			$logSDP = $db->table('logs')->like('detail', $data)->orderBy('date', 'ASC')->orderBy('id', 'ASC')->get()->getResult();
+		}else if($tipe == 'SIP'){
+			$query = $db->table('ar_sifile')->getWhere(['kodesi' => $data])->getRow();
+			$logSOP = $db->table('logs')->like('detail', $query->kodeso)->orderBy('date', 'ASC')->orderBy('id', 'ASC')->get()->getResult();
+			$logSDP = $db->table('logs')->like('detail', $query->kodesd)->orderBy('date', 'ASC')->orderBy('id', 'ASC')->get()->getResult();
+			$logSIP = $db->table('logs')->like('detail', $data)->orderBy('date', 'ASC')->orderBy('id', 'ASC')->get()->getResult();
+		}
+		
+		$tanggal_terakhirSOP = ''; // Variabel penanda untuk melacak tanggal sebelumnya
+
+		foreach ($logSOP as $value) {
+			$Datauser = $db->table('userlogin')->getWhere(['uidlogin' => $value->userid])->getRow();
+			
+			// Ambil format tanggal saja (tanpa jam) untuk pembanding
+			$tanggal_sekarang = date('Y-m-d', strtotime($value->date));
+
+			// JIKA TANGGAL BERBEDA DENGAN LOG SEBELUMNYA, CETAK GARIS TANGGAL BARU
+			if ($tanggal_sekarang != $tanggal_terakhirSOP) {
+				$html .= '<div class="text-center my-4 position-relative">
+							<hr class="position-absolute top-50 start-0 end-0 m-0 z-0">
+							<span class="bg-light px-3 text-secondary fw-bold small position-relative z-1">' . date('d-M-Y', strtotime($value->date)) . '</span>
+						</div>';
+				
+				// Perbarui penanda dengan tanggal yang baru saja dicetak
+				$tanggal_terakhirSOP = $tanggal_sekarang; 
+			}
+					
+			$html .= '<div class="d-flex align-items-start mb-3 text-start">
+						<div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center fw-bold me-3 shadow-sm" style="width: 38px; height: 38px; flex-shrink: 0;"> 
+							<img class="rounded-circle header-profile-user" src="' . BASEURL . 'assets/puser/' . $Datauser->avatar . '" alt="Header Avatar"> 
+						</div>
+
+						<div>
+							<div class="small">
+								<span class="fw-bold text-dark">'.$value->userid.'</span>
+								<span class="text-muted ms-1">'.date('d-M-Y H:i:s', strtotime($value->date)).'</span>
+							</div>
+							<div class="text-secondary small mt-1">
+								<ul class="list-unstyled mb-0 ps-0">
+									<li>'.$value->detail.'</li>
+								</ul>
+							</div>
+						</div>
+					</div>';
+		}
+		foreach ($logSDP as $value) {
+			$Datauser = $db->table('userlogin')->getWhere(['uidlogin' => $value->userid])->getRow();
+			
+			// Ambil format tanggal saja (tanpa jam) untuk pembanding
+			$tanggal_sekarang = date('Y-m-d', strtotime($value->date));
+
+			// JIKA TANGGAL BERBEDA DENGAN LOG SEBELUMNYA, CETAK GARIS TANGGAL BARU
+			if ($tanggal_sekarang != $tanggal_terakhirSOP) {
+				$html .= '<div class="text-center my-4 position-relative">
+							<hr class="position-absolute top-50 start-0 end-0 m-0 z-0">
+							<span class="bg-light px-3 text-secondary fw-bold small position-relative z-1">' . date('d-M-Y', strtotime($value->date)) . '</span>
+						</div>';
+				
+				// Perbarui penanda dengan tanggal yang baru saja dicetak
+				$tanggal_terakhirSOP = $tanggal_sekarang; 
+			}
+					
+			$html .= '<div class="d-flex align-items-start mb-3 text-start">
+						<div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center fw-bold me-3 shadow-sm" style="width: 38px; height: 38px; flex-shrink: 0;"> 
+							<img class="rounded-circle header-profile-user" src="' . BASEURL . 'assets/puser/' . $Datauser->avatar . '" alt="Header Avatar"> 
+						</div>
+
+						<div>
+							<div class="small">
+								<span class="fw-bold text-dark">'.$value->userid.'</span>
+								<span class="text-muted ms-1">'.date('d-M-Y H:i:s', strtotime($value->date)).'</span>
+							</div>
+							<div class="text-secondary small mt-1">
+								<ul class="list-unstyled mb-0 ps-0">
+									<li>'.$value->detail.'</li>
+								</ul>
+							</div>
+						</div>
+					</div>';
+		}
+		foreach ($logSIP as $value) {
+			$Datauser = $db->table('userlogin')->getWhere(['uidlogin' => $value->userid])->getRow();
+			
+			// Ambil format tanggal saja (tanpa jam) untuk pembanding
+			$tanggal_sekarang = date('Y-m-d', strtotime($value->date));
+
+			// JIKA TANGGAL BERBEDA DENGAN LOG SEBELUMNYA, CETAK GARIS TANGGAL BARU
+			if ($tanggal_sekarang != $tanggal_terakhirSOP) {
+				$html .= '<div class="text-center my-4 position-relative">
+							<hr class="position-absolute top-50 start-0 end-0 m-0 z-0">
+							<span class="bg-light px-3 text-secondary fw-bold small position-relative z-1">' . date('d-M-Y', strtotime($value->date)) . '</span>
+						</div>';
+				
+				// Perbarui penanda dengan tanggal yang baru saja dicetak
+				$tanggal_terakhirSOP = $tanggal_sekarang; 
+			}
+					
+			$html .= '<div class="d-flex align-items-start mb-3 text-start">
+						<div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center fw-bold me-3 shadow-sm" style="width: 38px; height: 38px; flex-shrink: 0;"> 
+							<img class="rounded-circle header-profile-user" src="' . BASEURL . 'assets/puser/' . $Datauser->avatar . '" alt="Header Avatar"> 
+						</div>
+
+						<div>
+							<div class="small">
+								<span class="fw-bold text-dark">'.$value->userid.'</span>
+								<span class="text-muted ms-1">'.date('d-M-Y H:i:s', strtotime($value->date)).'</span>
+							</div>
+							<div class="text-secondary small mt-1">
+								<ul class="list-unstyled mb-0 ps-0">
+									<li>'.$value->detail.'</li>
+								</ul>
+							</div>
+						</div>
+					</div>';
+		}
+		 echo $html;
+	}
+
+	public function getMessageLogDetail($data)
 	{
 		$db = db_connect();
 
-		// Ambil seluruh log berdasarkan nomor bukti
+		// =========================================================
+		// AMBIL LOG
+		// =========================================================
 		$query = $db->table('log_detail_transaksi')
 			->where('nobukti', $data)
 			->orderBy('created_at', 'ASC')
@@ -171,25 +307,51 @@ class Penjualan extends BaseController
 			return;
 		}
 
-		// Parsing JSON log
-		$parseLogData = function ($string) {
-			if (empty($string)) {
+		// =========================================================
+		// PARSE JSON
+		// =========================================================
+		$parseLogData = function ($value) {
+			if (empty($value)) {
 				return [];
 			}
 
-			$result = json_decode($string, true);
+			if (is_array($value)) {
+				return $value;
+			}
+
+			$result = json_decode($value, true);
 
 			return is_array($result) ? $result : [];
 		};
 
-		// Format tampilan angka
+		// =========================================================
+		// FORMAT ANGKA
+		// =========================================================
 		$formatAngka = function ($value) {
 			return number_format((float) ($value ?? 0), 0, ',', '.');
 		};
 
-		// Ambil nama barang
+		// =========================================================
+		// FORMAT NILAI
+		// =========================================================
+		$formatNilai = function ($value) {
+			if ($value === null || $value === '') {
+				return '-';
+			}
+
+			if (is_array($value)) {
+				return implode(', ', $value);
+			}
+
+			return (string) $value;
+		};
+
+		// =========================================================
+		// NAMA BARANG
+		// =========================================================
 		$getNamaBarang = function ($kodeitem) use ($db) {
-			if (empty($kodeitem)) {
+
+			if (empty($kodeitem) || $kodeitem == '-') {
 				return '-';
 			}
 
@@ -203,58 +365,189 @@ class Penjualan extends BaseController
 			return $barang->namabarang ?? $kodeitem;
 		};
 
-		// Kelompokkan berdasarkan tanggal, menit, user, dan aksi
+		// =========================================================
+		// LABEL HEADER
+		// =========================================================
+		$labelHeader = [
+			'no_po'       => 'No. PO Customer',
+			'ket'         => 'Keterangan',
+			'kodecust'    => 'Customer',
+			'tglso'       => 'Tanggal Pesanan',
+			'tglkirim'    => 'Tanggal Kirim',
+			'pembayaran'  => 'Pembayaran',
+			'dpp'         => 'DPP',
+			'ppn'         => 'PPN',
+			'diskon'      => 'Diskon',
+			'biayalain'   => 'Biaya Lain',
+			'totalso'     => 'Total Pesanan',
+			'sppn'        => 'Status PPN',
+			'alamat'      => 'Alamat Pengiriman',
+			'id_sales'    => 'ID Sales',
+			'nama_sales'  => 'Nama Sales',
+			'userupdate'  => 'User Update',
+			'tglupdate'   => 'Tanggal Update',
+			'statusid'    => 'Status',
+		];
+
+		$fieldAngkaHeader = [
+			'dpp',
+			'ppn',
+			'diskon',
+			'biayalain',
+			'totalso',
+		];
+
+		// =========================================================
+		// NORMALISASI AKSI
+		// =========================================================
+		$normalisasiAksi = function ($aksi) {
+
+			$aksi = strtoupper($aksi ?? '');
+
+			if (strpos($aksi, 'INSERT') !== false) {
+				return 'INSERT';
+			}
+
+			if (strpos($aksi, 'DELETE') !== false) {
+				return 'DELETE';
+			}
+
+			if (strpos($aksi, 'UPDATE') !== false) {
+				return 'UPDATE';
+			}
+
+			return $aksi;
+		};
+
+		// =========================================================
+		// CARI WAKTU CREATE SO PERTAMA
+		// Semua INSERT SO pada menit pertama dianggap create awal
+		// =========================================================
+		$waktuCreateAwalSO = null;
+
+		foreach ($query as $value) {
+
+			$aksi = $normalisasiAksi($value->aksi);
+
+			if (
+				$aksi == 'INSERT' &&
+				strtoupper($value->jenis_transaksi ?? '') == 'SO'
+			) {
+				$waktuCreateAwalSO = date(
+					'Y-m-d H:i',
+					strtotime($value->created_at)
+				);
+
+				break;
+			}
+		}
+
+		// =========================================================
+		// GROUPING LOG
+		// HEADER DAN DETAIL DIPISAH
+		// =========================================================
 		$grouped_logs = [];
 
 		foreach ($query as $value) {
 
-			$aksiAsli = strtoupper($value->aksi);
-
-			if (strpos($aksiAsli, 'INSERT') !== false) {
-				$tipe_aksi = 'INSERT';
-			} elseif (strpos($aksiAsli, 'DELETE') !== false) {
-				$tipe_aksi = 'DELETE';
-			} else {
-				$tipe_aksi = 'UPDATE';
-			}
-
-			$waktu_menit = date('Y-m-d H:i', strtotime($value->created_at));
-
-			$group_key = $waktu_menit . '_' . $value->user_id . '_' . $tipe_aksi;
+			$tipe_aksi = $normalisasiAksi($value->aksi);
 
 			$data_lama = $parseLogData($value->nilai_lama);
 			$data_baru = $parseLogData($value->nilai_baru);
+			$kolomLog  = $parseLogData($value->kolom);
+
+			// Deteksi header atau detail
+			$isHeader = (
+				!isset($data_lama['kodeitem']) &&
+				!isset($data_baru['kodeitem'])
+			);
+
+			$tipeLog = $isHeader ? 'HEADER' : 'DETAIL';
+
+			$waktu_menit = date(
+				'Y-m-d H:i',
+				strtotime($value->created_at)
+			);
+
+			// Group berdasarkan menit, user, aksi, dan tipe log
+			$group_key = $waktu_menit
+				. '_' . $value->user_id
+				. '_' . $tipe_aksi
+				. '_' . $tipeLog;
 
 			if (!isset($grouped_logs[$group_key])) {
+
 				$grouped_logs[$group_key] = [
-					'jenis_transaksi'   => $value->jenis_transaksi,
-					'created_at' 		=> $value->created_at,
-					'user_id'    		=> $value->user_id,
-					'aksi'       		=> $tipe_aksi,
-					'items'      		=> []
+					'jenis_transaksi' => $value->jenis_transaksi,
+					'created_at'      => $value->created_at,
+					'user_id'         => $value->user_id,
+					'aksi'            => $tipe_aksi,
+					'tipe_log'        => $tipeLog,
+					'waktu_menit'     => $waktu_menit,
+					'items'           => [],
 				];
 			}
 
 			$grouped_logs[$group_key]['items'][] = [
 				'data_lama' => $data_lama,
 				'data_baru' => $data_baru,
+				'kolom'     => $kolomLog,
 			];
 		}
 
-		
+		// =========================================================
+		// RENDER
+		// =========================================================
 		$html = '';
 		$tanggal_terakhir = '';
 
+		// Penanda supaya create SO awal hanya tampil sekali
+		$createSOAwalSudahDitampilkan = false;
+
 		foreach ($grouped_logs as $log) {
 
+			// =====================================================
+			// DETEKSI CREATE SO AWAL
+			// =====================================================
+			$isCreateAwalSO = false;
+
+			if (
+				$log['jenis_transaksi'] == 'SO' &&
+				$log['aksi'] == 'INSERT' &&
+				$log['waktu_menit'] == $waktuCreateAwalSO
+			) {
+
+				// Kalau create awal sudah ditampilkan,
+				// group INSERT lainnya pada menit yang sama dilewati.
+				if ($createSOAwalSudahDitampilkan) {
+					continue;
+				}
+
+				$isCreateAwalSO = true;
+				$createSOAwalSudahDitampilkan = true;
+			}
+
+			// =====================================================
+			// USER
+			// =====================================================
 			$Datauser = $db->table('userlogin')
 				->where('uidlogin', $log['user_id'])
 				->get()
 				->getRow();
 
-			$tanggal_sekarang = date('Y-m-d', strtotime($log['created_at']));
+			$namaUser = $Datauser->username ?? $log['user_id'];
+			$avatar   = $Datauser->avatar ?? 'foto1.jpg';
+
+			// =====================================================
+			// TANGGAL
+			// =====================================================
+			$tanggal_sekarang = date(
+				'Y-m-d',
+				strtotime($log['created_at'])
+			);
 
 			if ($tanggal_sekarang != $tanggal_terakhir) {
+
 				$html .= '
 					<div class="text-center my-3">
 						<span class="badge bg-secondary">
@@ -265,123 +558,452 @@ class Penjualan extends BaseController
 				$tanggal_terakhir = $tanggal_sekarang;
 			}
 
-			$namaUser = $Datauser->username ?? $log['user_id'];
-			$avatar = $Datauser->avatar ?? 'foto1.jpg';
+			// =====================================================
+			// JUDUL AKTIVITAS
+			// =====================================================
+			if ($isCreateAwalSO) {
 
-			// Judul aktivitas
-			if ($log['aksi'] == 'INSERT') {
-				$judul = 'menambahkan item';
+				$judul = 'membuat SO baru dengan no. bukti ' . $data;
 				$warna = 'success';
-				$icon = 'fa-plus-circle';
-			} elseif ($log['aksi'] == 'DELETE') {
-				$judul = 'menghapus item';
-				$warna = 'danger';
-				$icon = 'fa-trash';
-			} else {
-				$judul = 'memperbarui item';
-				$warna = 'warning';
-				$icon = 'fa-edit';
-			}
+				$icon  = 'fa-plus-circle';
 
-			$keterangan_detail = '';
+			} elseif ($log['tipe_log'] == 'HEADER') {
 
-			foreach ($log['items'] as $item) {
-
-				$data_lama = $item['data_lama'];
-				$data_baru = $item['data_baru'];
-				if ($log['jenis_transaksi'] == 'SO') {
-					$qty_lama = $data_lama['qtyorder'] ?? 0;
-					$qty_baru = $data_baru['qtyorder'] ?? 0;
-				}else if ($log['jenis_transaksi'] == 'SD') {
-					$qty_lama = $data_lama['qtykirim'] ?? 0;
-					$qty_baru = $data_baru['qtykirim'] ?? 0;
-				}else if ($log['jenis_transaksi'] == 'SI') {
-					$qty_lama = $data_lama['qtysi'] ?? 0;
-					$qty_baru = $data_baru['qtysi'] ?? 0;
-				}
-
-				// INSERT
 				if ($log['aksi'] == 'INSERT') {
 
-					$kodeitem = $data_baru['kodeitem'] ?? '-';
-					$namaBarang = $getNamaBarang($kodeitem);
+					$judul = 'menambahkan informasi pesanan';
+					$warna = 'success';
+					$icon  = 'fa-plus-circle';
 
-					$keterangan_detail .= '
-						<div class="mb-2">
-							Menambahkan <strong>' . esc($namaBarang) . '</strong>
-							dengan jumlah <strong>' . esc($qty_baru) . ' ' . esc($data_baru['satuan'] ?? '') . '</strong>.
-						</div>';
-
-				// DELETE
 				} elseif ($log['aksi'] == 'DELETE') {
 
-					$kodeitem = $data_lama['kodeitem'] ?? '-';
-					$namaBarang = $getNamaBarang($kodeitem);
+					$judul = 'menghapus informasi pesanan';
+					$warna = 'danger';
+					$icon  = 'fa-trash';
 
-					$keterangan_detail .= '
-						<div class="mb-2">
-							Menghapus <strong>' . esc($namaBarang) . '</strong>
-							dengan jumlah <strong>' . esc($qty_lama) . ' ' . esc($data_lama['satuan'] ?? '') . '</strong>.
-						</div>';
-
-				// UPDATE
 				} else {
 
-					$kodeLama = $data_lama['kodeitem'] ?? '-';
-					$kodeBaru = $data_baru['kodeitem'] ?? '-';
+					$judul = 'memperbarui informasi pesanan';
+					$warna = 'warning';
+					$icon  = 'fa-edit';
+				}
 
-					$namaLama = $getNamaBarang($kodeLama);
-					$namaBaru = $getNamaBarang($kodeBaru);
+			} else {
 
-					$perubahan = [];
+				if ($log['aksi'] == 'INSERT') {
 
-					if (($data_lama['kodeitem'] ?? '') != ($data_baru['kodeitem'] ?? '')) {
-						$perubahan[] = 'dari <strong>' . esc($namaLama) . '</strong> menjadi <strong>' . esc($namaBaru) . '</strong>';
+					$judul = 'menambahkan item';
+					$warna = 'success';
+					$icon  = 'fa-plus-circle';
+
+				} elseif ($log['aksi'] == 'DELETE') {
+
+					$judul = 'menghapus item';
+					$warna = 'danger';
+					$icon  = 'fa-trash';
+
+				} else {
+
+					$judul = 'memperbarui item';
+					$warna = 'warning';
+					$icon  = 'fa-edit';
+				}
+			}
+
+			// =====================================================
+			// DETAIL KETERANGAN
+			// =====================================================
+			$keterangan_detail = '';
+
+			// Create SO awal tidak menampilkan detail apa pun
+			if (!$isCreateAwalSO) {
+
+				foreach ($log['items'] as $item) {
+
+					$data_lama = $item['data_lama'];
+					$data_baru = $item['data_baru'];
+					$kolomLog  = $item['kolom'] ?? [];
+
+					// =================================================
+					// DETEKSI HEADER
+					// =================================================
+					$isHeader = (
+						!isset($data_lama['kodeitem']) &&
+						!isset($data_baru['kodeitem'])
+					);
+
+					// =================================================
+					// LOG HEADER
+					// =================================================
+					if ($isHeader) {
+
+						// ---------------------------------------------
+						// INSERT HEADER
+						// ---------------------------------------------
+						if ($log['aksi'] == 'INSERT') {
+
+							$detailHeader = [];
+
+							foreach ($data_baru as $kolom => $nilai) {
+
+								if (!isset($labelHeader[$kolom])) {
+									continue;
+								}
+
+								$label = $labelHeader[$kolom];
+
+								if (in_array($kolom, $fieldAngkaHeader)) {
+									$nilai = $formatAngka($nilai);
+								} else {
+									$nilai = $formatNilai($nilai);
+								}
+
+								$detailHeader[] = '
+									<li>
+										<strong>' . esc($label) . '</strong>:
+										' . esc($nilai) . '
+									</li>';
+							}
+
+							if (!empty($detailHeader)) {
+
+								$keterangan_detail .= '
+									<div class="mb-2">
+										Menambahkan informasi pesanan:
+										<ul class="mb-1 ps-4">
+											' . implode('', $detailHeader) . '
+										</ul>
+									</div>';
+							}
+
+						// ---------------------------------------------
+						// DELETE HEADER
+						// ---------------------------------------------
+						} elseif ($log['aksi'] == 'DELETE') {
+
+							$detailHeader = [];
+
+							foreach ($data_lama as $kolom => $nilai) {
+
+								if (!isset($labelHeader[$kolom])) {
+									continue;
+								}
+
+								$label = $labelHeader[$kolom];
+
+								if (in_array($kolom, $fieldAngkaHeader)) {
+									$nilai = $formatAngka($nilai);
+								} else {
+									$nilai = $formatNilai($nilai);
+								}
+
+								$detailHeader[] = '
+									<li>
+										<strong>' . esc($label) . '</strong>:
+										' . esc($nilai) . '
+									</li>';
+							}
+
+							if (!empty($detailHeader)) {
+
+								$keterangan_detail .= '
+									<div class="mb-2">
+										Menghapus informasi pesanan:
+										<ul class="mb-1 ps-4">
+											' . implode('', $detailHeader) . '
+										</ul>
+									</div>';
+							}
+
+						// ---------------------------------------------
+						// UPDATE HEADER
+						// ---------------------------------------------
+						} else {
+
+							$perubahanHeader = [];
+
+							// Pastikan kolom array
+							if (!is_array($kolomLog)) {
+								$kolomLog = [];
+							}
+
+							// Kalau kolom tidak terbaca dari JSON,
+							// deteksi otomatis dari data lama dan baru
+							if (empty($kolomLog)) {
+
+								$semuaKolom = array_unique(
+									array_merge(
+										array_keys($data_lama),
+										array_keys($data_baru)
+									)
+								);
+
+								foreach ($semuaKolom as $kolom) {
+
+									if (
+										isset($data_lama[$kolom]) ||
+										isset($data_baru[$kolom])
+									) {
+										if (
+											($data_lama[$kolom] ?? '') !=
+											($data_baru[$kolom] ?? '')
+										) {
+											$kolomLog[] = $kolom;
+										}
+									}
+								}
+							}
+
+							foreach ($kolomLog as $kolom) {
+
+								if (!isset($labelHeader[$kolom])) {
+									continue;
+								}
+
+								$nilaiLama = $data_lama[$kolom] ?? '';
+								$nilaiBaru = $data_baru[$kolom] ?? '';
+
+								if ((string) $nilaiLama === (string) $nilaiBaru) {
+									continue;
+								}
+
+								$label = $labelHeader[$kolom];
+
+								if (in_array($kolom, $fieldAngkaHeader)) {
+
+									$nilaiLama = $formatAngka($nilaiLama);
+									$nilaiBaru = $formatAngka($nilaiBaru);
+
+								} else {
+
+									$nilaiLama = $formatNilai($nilaiLama);
+									$nilaiBaru = $formatNilai($nilaiBaru);
+								}
+
+								$perubahanHeader[] = '
+									<li>
+										<strong>' . esc($label) . '</strong>:
+										' . esc($nilaiLama) . '
+										&rarr;
+										' . esc($nilaiBaru) . '
+									</li>';
+							}
+
+							if (!empty($perubahanHeader)) {
+
+								$keterangan_detail .= '
+									<div class="mb-2">
+										Memperbarui informasi pesanan:
+										<ul class="mb-1 ps-4">
+											' . implode('', $perubahanHeader) . '
+										</ul>
+									</div>';
+							}
+						}
+
+						// Header tidak lanjut ke proses detail item
+						continue;
 					}
 
-					if (($data_lama['nobatch'] ?? '') != ($data_baru['nobatch'] ?? '')) {
-						$perubahan[] = 'nobatch dari <strong>' . esc($data_lama['nobatch'] ?? '') . '</strong> menjadi <strong>' . esc($data_baru['nobatch'] ?? '') . '</strong>';
+					// =================================================
+					// DETAIL ITEM
+					// =================================================
+					if ($log['jenis_transaksi'] == 'SO') {
+
+						$qty_lama = $data_lama['qtyorder'] ?? 0;
+						$qty_baru = $data_baru['qtyorder'] ?? 0;
+
+					} elseif ($log['jenis_transaksi'] == 'SD') {
+
+						$qty_lama = $data_lama['qtykirim'] ?? 0;
+						$qty_baru = $data_baru['qtykirim'] ?? 0;
+
+					} elseif ($log['jenis_transaksi'] == 'SI') {
+
+						$qty_lama = $data_lama['qtysi'] ?? 0;
+						$qty_baru = $data_baru['qtysi'] ?? 0;
+
+					} else {
+
+						$qty_lama = 0;
+						$qty_baru = 0;
 					}
 
-					if (($qty_lama ?? '') != ($qty_baru ?? '')) {
-						$perubahan[] = 'jumlah dari <strong>' . esc($qty_lama) . '</strong> menjadi <strong>' . esc($qty_baru) . '</strong>';
-					}
+					// =================================================
+					// INSERT ITEM
+					// =================================================
+					if ($log['aksi'] == 'INSERT') {
 
-					if (($data_lama['satuan'] ?? '') != ($data_baru['satuan'] ?? '')) {
-						$perubahan[] = 'satuan dari <strong>' . esc($data_lama['satuan'] ?? '-') . '</strong> menjadi <strong>' . esc($data_baru['satuan'] ?? '-') . '</strong>';
-					}
+						$kodeitem = $data_baru['kodeitem'] ?? '-';
+						$namaBarang = $getNamaBarang($kodeitem);
 
-					if (($data_lama['hargajual'] ?? '') != ($data_baru['hargajual'] ?? '')) {
-						$perubahan[] = 'harga dari <strong>' . number_format((float)($data_lama['hargajual'] ?? 0), 0, ',', '.') . '</strong> menjadi <strong>' . number_format((float)($data_baru['hargajual'] ?? 0), 0, ',', '.') . '</strong>';
-					}
-
-					if (($data_lama['disc'] ?? '') != ($data_baru['disc'] ?? '')) {
-						$perubahan[] = 'diskon dari <strong>' . esc($data_lama['disc'] ?? 0) . '%</strong> menjadi <strong>' . esc($data_baru['disc'] ?? 0) . '%</strong>';
-					}
-
-					if (!empty($perubahan)) {
 						$keterangan_detail .= '
 							<div class="mb-2">
-								Memperbarui <strong>' . esc($namaBaru) . '</strong>:
-								<ul class="mb-1 ps-4">
-									<li>' . implode('</li><li>', $perubahan) . '</li>
-								</ul>
+								Menambahkan
+								<strong>' . esc($namaBarang) . '</strong>
+								dengan jumlah
+								<strong>' . esc($qty_baru) . '
+								' . esc($data_baru['satuan'] ?? '') . '</strong>.
 							</div>';
+
+					// =================================================
+					// DELETE ITEM
+					// =================================================
+					} elseif ($log['aksi'] == 'DELETE') {
+
+						$kodeitem = $data_lama['kodeitem'] ?? '-';
+						$namaBarang = $getNamaBarang($kodeitem);
+
+						$keterangan_detail .= '
+							<div class="mb-2">
+								Menghapus
+								<strong>' . esc($namaBarang) . '</strong>
+								dengan jumlah
+								<strong>' . esc($qty_lama) . '
+								' . esc($data_lama['satuan'] ?? '') . '</strong>.
+							</div>';
+
+					// =================================================
+					// UPDATE ITEM
+					// =================================================
+					} else {
+
+						$kodeLama = $data_lama['kodeitem'] ?? '-';
+						$kodeBaru = $data_baru['kodeitem'] ?? '-';
+
+						$namaLama = $getNamaBarang($kodeLama);
+						$namaBaru = $getNamaBarang($kodeBaru);
+
+						$perubahan = [];
+
+						// ---------------------------------------------
+						// KODE ITEM
+						// ---------------------------------------------
+						if (
+							($data_lama['kodeitem'] ?? '') !=
+							($data_baru['kodeitem'] ?? '')
+						) {
+
+							$perubahan[] = '
+								dari <strong>' . esc($namaLama) . '</strong>
+								menjadi <strong>' . esc($namaBaru) . '</strong>';
+						}
+
+						// ---------------------------------------------
+						// BATCH
+						// ---------------------------------------------
+						if (
+							($data_lama['nobatch'] ?? '') !=
+							($data_baru['nobatch'] ?? '')
+						) {
+
+							$perubahan[] = '
+								nobatch dari
+								<strong>' . esc($data_lama['nobatch'] ?? '-') . '</strong>
+								menjadi
+								<strong>' . esc($data_baru['nobatch'] ?? '-') . '</strong>';
+						}
+
+						// ---------------------------------------------
+						// QTY
+						// ---------------------------------------------
+						if (($qty_lama ?? '') != ($qty_baru ?? '')) {
+
+							$perubahan[] = '
+								jumlah dari
+								<strong>' . esc($qty_lama) . '</strong>
+								menjadi
+								<strong>' . esc($qty_baru) . '</strong>';
+						}
+
+						// ---------------------------------------------
+						// SATUAN
+						// ---------------------------------------------
+						if (
+							($data_lama['satuan'] ?? '') !=
+							($data_baru['satuan'] ?? '')
+						) {
+
+							$perubahan[] = '
+								satuan dari
+								<strong>' . esc($data_lama['satuan'] ?? '-') . '</strong>
+								menjadi
+								<strong>' . esc($data_baru['satuan'] ?? '-') . '</strong>';
+						}
+
+						// ---------------------------------------------
+						// HARGA
+						// ---------------------------------------------
+						if (
+							($data_lama['hargajual'] ?? '') !=
+							($data_baru['hargajual'] ?? '')
+						) {
+
+							$perubahan[] = '
+								harga dari
+								<strong>' . $formatAngka($data_lama['hargajual'] ?? 0) . '</strong>
+								menjadi
+								<strong>' . $formatAngka($data_baru['hargajual'] ?? 0) . '</strong>';
+						}
+
+						// ---------------------------------------------
+						// DISKON
+						// ---------------------------------------------
+						if (
+							($data_lama['disc'] ?? '') !=
+							($data_baru['disc'] ?? '')
+						) {
+
+							$perubahan[] = '
+								diskon dari
+								<strong>' . esc($data_lama['disc'] ?? 0) . '%</strong>
+								menjadi
+								<strong>' . esc($data_baru['disc'] ?? 0) . '%</strong>';
+						}
+
+						// ---------------------------------------------
+						// TAMPILKAN UPDATE
+						// ---------------------------------------------
+						if (!empty($perubahan)) {
+
+							$keterangan_detail .= '
+								<div class="mb-2">
+									Memperbarui
+									<strong>' . esc($namaBaru) . '</strong>:
+									<ul class="mb-1 ps-4">
+										<li>' . implode('</li><li>', $perubahan) . '</li>
+									</ul>
+								</div>';
+						}
 					}
 				}
 			}
 
+			// =====================================================
+			// FALLBACK
+			// =====================================================
+			if (!$isCreateAwalSO && empty($keterangan_detail)) {
+
+				$keterangan_detail = '
+					<div class="text-muted">
+						Tidak ada detail perubahan yang dapat ditampilkan.
+					</div>';
+			}
+
+			// =====================================================
+			// HTML ACTIVITY
+			// =====================================================
 			$html .= '
 				<div class="d-flex align-items-start mb-3">
-
 					<div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center fw-bold me-3 shadow-sm" style="width: 38px; height: 38px; flex-shrink: 0;"> 
-						<img class="rounded-circle header-profile-user" src="' . BASEURL . 'assets/puser/' . $Datauser->avatar . '" alt="Header Avatar"> 
+						<img class="rounded-circle header-profile-user" src="' . BASEURL . 'assets/puser/' . esc($avatar) . '" alt="Header Avatar"> 
 					</div>
 
 					<div class="w-100">
 
 						<div class="small">
 							<strong class="text-dark">' . esc($namaUser) . '</strong>
+
 							<span class="text-muted ms-1">
 								' . date('H:i:s', strtotime($log['created_at'])) . '
 							</span>
@@ -401,7 +1023,6 @@ class Penjualan extends BaseController
 		}
 
 		echo $html;
-
 	}
 
 	//Data Customer Page Start Here
@@ -1655,6 +2276,23 @@ class Penjualan extends BaseController
 								} else {
 									$data['kodepo'] = '';
 								}
+								$kolom_pantau = ['no_po', 'ket'];
+								$OldDataHeader = [
+									'no_po' => $DataSoFile->no_po,
+									'ket' => $DataSoFile->ket,
+								];
+								$NewDataHeader = [
+									'no_po' => $input['no-po'],
+									'ket' => $input['keterangan'],
+								];
+
+								audit_log_detail(
+									$input['nomorbukti'],
+									'SO',
+									$kolom_pantau,
+									$OldDataHeader,
+									$NewDataHeader
+								);
 								$builder->where(['kodeso' => $input['nomorbukti'], 'kodecbg' => $session->get('cabang')])->update($data);
 							}
 							$datalogs['detail'] = 'Update data Penjualan Pesanan Masuk dengan kode ' . $input['nomorbukti'];
@@ -2307,7 +2945,7 @@ class Penjualan extends BaseController
 						$status =  '';
 					}
 					if($lvldebug == 1){
-						$debug = '<a class="btn" onclick="ShowMessageLogs(\'' . $value->kodekirim . '\')"><i class="fas fa-bug"></i></a>';
+						$debug = '<a class="btn" onclick="ShowMessageLogs(\'' . $value->kodekirim . '\', \'SDP\')"><i class="fas fa-bug"></i></a>';
 					}else{
 						$debug = '';
 					}
@@ -4248,7 +4886,7 @@ class Penjualan extends BaseController
 							}
 
 							if($lvldebug == 1){
-								$debug = '<a class="btn" onclick="ShowMessageLogs(\'' . $value->kodesi . '\')"><i class="fas fa-bug"></i></a>';
+								$debug = '<a class="btn" onclick="ShowMessageLogs(\'' . $value->kodesi . '\', \'SIP\')"><i class="fas fa-bug"></i></a>';
 							}else{
 								$debug = '';
 							}
@@ -6223,7 +6861,7 @@ class Penjualan extends BaseController
 							$NamaBank = $db->table('ms_akun')->getWhere(['kodeakun' => $header->kodebank])->getRow()->namaakun;
 							$pdf->FancyRow(array('A/N', ':', ' PT Anugerah Jaya Fordic'), $fc, $border, $align);
 							$pdf->FancyRow(array('Bank/ No. rek', ':', '- Bank BCA KOTA BANDUNG : 0088522527'), $fc, $border);
-							$pdf->FancyRow(array('', '', '- Bank BJB KOTA BANDUNG : 005987478001'), $fc, $border);
+							$pdf->FancyRow(array('', '', '- Bank BJB KOTA BANDUNG : 0059874780001'), $fc, $border);
 							$pdf->FancyRow(array('', '', '- Bank CIMB Niaga KOTA BANDUNG : 800198608000'), $fc, $border);
 							$pdf->ln(-5);
 							$pdf->SetWidths(array(40, 3, 55));
@@ -6259,7 +6897,7 @@ class Penjualan extends BaseController
 							$pdf->SetXY(150, $GetYRight + 50); // Posisi untuk kolom kanan
 							$pdf->FancyRow(array('Bank/ No. rek', ':', '- Bank BCA KOTA BANDUNG : 0088522527'), $fc, $border);
 							$pdf->SetXY(150, $GetYRight + 55); // Posisi untuk kolom kanan
-							$pdf->FancyRow(array('', '', '- Bank BJB KOTA BANDUNG : 005987478001'), $fc, $border);
+							$pdf->FancyRow(array('', '', '- Bank BJB KOTA BANDUNG : 0059874780001'), $fc, $border);
 							$pdf->SetXY(150, $GetYRight + 60); // Posisi untuk kolom kanan
 							$pdf->FancyRow(array('', '', '- Bank CIMB Niaga KOTA BANDUNG : 800198608000'), $fc, $border);
 							// $pdf->ln(-5);
@@ -6289,7 +6927,7 @@ class Penjualan extends BaseController
 								$pdf->setfont('Arial', '', 9);
 								$pdf->FancyRow(array($alamat,'A/N',': PT Anugerah Jaya Fordic'), $fc, $border);
 								$pdf->FancyRow(array($fax,'Bank / No. Rek',': - Bank BCA : 0088522527'), $fc, $border);
-								$pdf->FancyRow(array('','',''. '  - Bank BJB : 005987478001'), $fc, $border);
+								$pdf->FancyRow(array('','',''. '  - Bank BJB : 0059874780001'), $fc, $border);
 								$pdf->FancyRow(array('','',''. '  - Bank CIMB Niaga : 800198608000'), $fc, $border);
 								$pdf->ln(8);
 
