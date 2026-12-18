@@ -190,8 +190,9 @@ if (!empty($id)) {
                                                             <tr>
                                                                 <td>
                                                                     <select name="kode[]" id="kode<?= $no ?>" class="barang_filter_cabang input-xlarge form-select" onchange="showbarangname(this.value, <?= $no ?>)" required <?=$readonly?> />
-                                                                    <option value="<?= $value->kodeitem; ?>"><?= $barang->namabarang; ?></option>
+                                                                        <option value="<?= $value->kodeitem; ?>"><?= $barang->namabarang; ?></option>
                                                                     </select>
+                                                                    <input type="hidden" name="id_detail[]" value="<?= $value->idmohond ?>">
                                                                 </td>
 
                                                                 <td>
@@ -218,8 +219,9 @@ if (!empty($id)) {
                                                             <tr>
                                                                 <td>
                                                                     <select name="kode[]" id="kode<?= $no ?>" class="form-select input-xlarge" onchange="showbarangname(this.value, <?= $no ?>)" required <?=$readonly?> />
-                                                                    <option value="<?= $value->kodeitem; ?>"><?= $barang->namabarang; ?></option>
+                                                                        <option value="<?= $value->kodeitem; ?>"><?= $barang->namabarang; ?></option>
                                                                     </select>
+                                                                    <input type="hidden" name="id_detail[]" value="<?= $value->idmohond ?>">
                                                                 </td>
 
                                                                 <td>
@@ -239,8 +241,9 @@ if (!empty($id)) {
                                                         <tr>
                                                             <td>
                                                                 <select name="kode[]" id="kode1" class="barang_filter_cabang input-xlarge form-select" onchange="showbarangname(this.value, 1)" required />
-                                                                <option value="">--- Pilih Barang ---</option>
+                                                                    <option value="">--- Pilih Barang ---</option>
                                                                 </select>
+                                                                <input type="hidden" name="id_detail[]" value="0">
                                                             </td>
 
                                                             <td>
@@ -405,7 +408,8 @@ if (!empty($id)) {
         // var td6 = x.insertCell(5);
 
         var akun = "<select name='kode[]' id=kode" + idrowx + " onchange='showbarangname(this.value," + idrowx +
-            ")' class='barang_filter_cabang form-control input-xlarge' required><option value=''>--- Pilih Barang ---</option></select>";
+            ")' class='barang_filter_cabang form-control input-xlarge' required><option value=''>--- Pilih Barang ---</option></select>" +
+            "<input type='hidden' name='id_detail[]' value='0'>";
         td1.innerHTML = akun;
         td2.innerHTML = "<input name='qty[]'  onchange='check_qty(this.value," + idrowx + ")'  id=qty" + idrowx +
             " value='0'  type='text' class='form-control input-small rightJustified ' required>";

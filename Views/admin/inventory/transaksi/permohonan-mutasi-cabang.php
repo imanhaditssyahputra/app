@@ -77,7 +77,7 @@
                 document.getElementById("daftarlogs").innerHTML = this.responseText;
             }
         };
-        xhttp.open("GET", "<?= base_url('penjualan/transaksi/ShowMessageLogs/') ?>" + data, true);
+        xhttp.open("GET", "<?= base_url('penjualan/transaksi/ShowMessageLogsDetail/') ?>" + data, true);
         xhttp.send(); 
     }
 </script>

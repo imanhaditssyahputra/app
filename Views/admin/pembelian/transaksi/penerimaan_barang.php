@@ -20,7 +20,6 @@
                             <th>Keterangan</th>
                             <th>Status</th>
                             <th>&nbsp</th>
-                            <th>&nbsp</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -69,5 +68,22 @@
                 }
             });
         }
+    }
+    
+    function ShowMessageLogs(data, tipe) {
+        var xhttp;
+        if (data == "") {
+            document.getElementById("daftarlogs").innerHTML = "";
+            return;
+        }
+        xhttp = new XMLHttpRequest();
+        xhttp.onreadystatechange = function() {
+            if (this.readyState == 4 && this.status == 200) {
+                $('#messagelog').modal('show');
+                document.getElementById("daftarlogs").innerHTML = this.responseText;
+            }
+        };
+        xhttp.open("GET", "<?= base_url('penjualan/transaksi/ShowMessageLogs1/') ?>" + data+ "/" + tipe, true);
+        xhttp.send(); 
     }
 </script>

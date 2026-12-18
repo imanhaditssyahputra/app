@@ -302,6 +302,7 @@ class Pembelian extends BaseController
 	public function pra_pembelian_add()
 	{
 		error_reporting(0);
+		helper('log_transaksi'); 
 		$model_Global =  model('Global_model', 'M_GLOBAL');
 		$input = $this->request->getPost();
 		$param = $input['id'];
@@ -350,6 +351,21 @@ class Pembelian extends BaseController
 					$datalogs['detail'] = 'update data Pembelian prapo dengan nobukti ' . $nomorbukti;
 					$db->table("logs")->insert($datalogs);
 					$builder->where(['kodeprapo' => $nomorbukti, 'kodecbg' => $cabang])->update($dataHeader);
+					$kolom_pantau = ['no_po', 'ket'];
+					$OldDataHeader = [
+						'keterangan' => $DataShowPrapofile->ket,
+					];
+					$NewDataHeader = [
+						'keterangan' => $input['keterangan'],
+					];
+					audit_log_detail(
+									$input['nomorbukti'],
+									'PRAPO',
+									$kolom_pantau,
+									$OldDataHeader,
+									$NewDataHeader
+								);
+					$DataDetail = $builderD->getWhere(['kodeprapo' => $input['nomorbukti'], 'cabang' => $session->get('cabang')])->getResult();
 
 					if ($DataShowPrapofile->statusid == 3) {
 
@@ -389,6 +405,88 @@ class Pembelian extends BaseController
 					}
 				}
 				if ($DataShowPrapofile->statusid == 1 || $param == 0) {
+					$id_detail  = $input['id_detail'];
+					$kode  = $input['kode'];
+					$qty   = $input['qty'];
+					$sat   = $input['sat'];
+					$kolom_pantau = ['kodeitem', 'qtyprapo','satuan'];
+
+					// AUDIT KHUSUS EDIT SO DENGAN STATUS SELAIN 3
+					if ($param != 0 && $DataShowPrapofile->statusid != 3) {
+
+						// Ubah ID detail dari form menjadi integer
+						$submittedIds = array_map('intval', $id_detail);
+
+						// A. CEK DETAIL LAMA: UPDATE ATAU DELETE
+						foreach ($DataDetail as $oldData) {
+
+							$OldDataArray = [
+								'kodeitem' => $oldData->kodeitem,
+								'qtyprapo' => $oldData->qtyprapo,
+								'satuan' => $oldData->satuan,
+							];
+
+							// Cari posisi ID detail lama di data form
+							$index = array_search(
+								(int) $oldData->id,
+								$submittedIds,
+								true
+							);
+
+							if ($index === false || empty($kode[$index])) {
+
+								// ID lama tidak ditemukan di form = DELETE
+								audit_log_detail(
+									$input['nomorbukti'],
+									'PRAPO',
+									$kolom_pantau,
+									$OldDataArray,
+									null
+								);
+
+							} else {
+
+								// ID lama ditemukan = cek perubahan data
+								$NewDataArray = [
+									'kodeitem' => $kode[$index],
+									'qtyprapo' => $qty[$index],
+									'satuan' => $sat[$index],
+								];
+
+								audit_log_detail(
+									$input['nomorbukti'],
+									'PRAPO',
+									$kolom_pantau,
+									$OldDataArray,
+									$NewDataArray
+								);
+							}
+						}
+
+						// B. CEK DETAIL BARU YANG DITAMBAHKAN
+						for ($i = 0; $i < $jumdata; $i++) {
+
+							if (
+								!empty($kode[$i]) &&
+								(int) ($id_detail[$i] ?? 0) == 0
+							) {
+
+								$NewDataArray = [
+									'kodeitem' => $kode[$i],
+									'qtyprapo' => $qty[$i],
+									'satuan' => $sat[$i],
+								];
+
+								audit_log_detail(
+									$input['nomorbukti'],
+									'PRAPO',
+									$kolom_pantau,
+									null,
+									$NewDataArray
+								);
+							}
+						}
+					}
 					for ($i = 0; $i < $jumdata; $i++) {
 						$harga = str_replace(',', '', $harga1[$i]);
 						$datad = array(
@@ -402,6 +500,7 @@ class Pembelian extends BaseController
 								$datad['kodeitem'] = $kode[$i];
 								$datad['qtyprapo'] = $qty[$i];
 								$builderD->insert($datad);
+								audit_log_detail($nobukti, 'PRAPO', $kolom_pantau, null, $datad);
 							} else {
 								if ($DataShowPrapofile->statusid != 3) {
 									$datad['kodeprapo'] = $nomorbukti;
@@ -448,6 +547,7 @@ class Pembelian extends BaseController
 		$session = session();
 		$cabang = $session->get('cabang');
 		$level = $session->get('level');
+		$lvldebug = $session->get('debug');
 		$akses = $model_Global->cek_menu_akses($level, 321);
 		$db = db_connect();
 		$query = "SELECT * FROM ap_prapofile where kodecbg='$cabang'";
@@ -473,36 +573,59 @@ class Pembelian extends BaseController
 
 				if ($akses->udel == 1 && $akses->uedit == 1) {
 					if ($value->statusid == 1) {
-						$editview = '<a href="' . base_url('pembelian/transaksi/prapembelian/entri/' . $value->id) . '" class="btn btn-primary"><i class="fa-solid fa-edit text-white"></i> Edit</a>';
-						$delete = '<button class="btn btn-danger" onclick="data_delete(' . $value->id . ')"><i class="fa-solid fa-trash text-white"></i> Delete</button>';
+						$editview = '<a href="' . base_url('pembelian/transaksi/prapembelian/entri/' . $value->id) . '" class="btn"><i class="fa-solid fa-edit"></i></a>';
+						$delete = '<button class="btn" onclick="data_delete(' . $value->id . ')"><i class="fa-solid fa-trash"></i></button>';
 					} else if ($value->statusid == 3) {
-						$editview = '<a href="' . base_url('pembelian/transaksi/prapembelian/entri/' . $value->id) . '" class="btn btn-info"><i class="fa-solid fa-eye text-white"></i> View</a>';
+						$editview = '<a href="' . base_url('pembelian/transaksi/prapembelian/entri/' . $value->id) . '" class="btn"><i class="fa-solid fa-eye"></i></a>';
 						$delete = '';
 					}
 				} else if ($akses->udel == 1 && $akses->uedit == 0) {
-					$delete = '<button class="btn btn-danger" onclick="data_delete(' . $value->id . ')"><i class="fa-solid fa-trash text-white"></i> Delete</button>';
+					$delete = '<button class="btn" onclick="data_delete(' . $value->id . ')"><i class="fa-solid fa-trash text-white"></i></button>';
 					$editview = '';
 				} else if ($akses->udel == 0 && $akses->uedit == 1) {
 					if ($value->statusid == 1) {
-						$editview = '<a href="' . base_url('pembelian/transaksi/prapembelian/entri/' . $value->id) . '" class="btn btn-primary"><i class="fa-solid fa-edit text-white"></i> Edit</a>';
+						$editview = '<a href="' . base_url('pembelian/transaksi/prapembelian/entri/' . $value->id) . '" class="btn"><i class="fa-solid fa-edit"></i></a>';
 						$delete = '';
 					} else if ($value->statusid == 3) {
-						$editview = '<a href="' . base_url('pembelian/transaksi/prapembelian/entri/' . $value->id) . '" class="btn btn-info"><i class="fa-solid fa-eye text-white"></i> View</a>';
+						$editview = '<a href="' . base_url('pembelian/transaksi/prapembelian/entri/' . $value->id) . '" class="btn"><i class="fa-solid fa-eye"></i></a>';
 						$delete = '';
 					}
 				} else {
 					$editview = '';
 					$delete = '';
 				}
+
+				if($lvldebug == 1){
+					$debug = '<a class="btn" onclick="ShowMessageLogs(\'' . $value->kodeprapo . '\')"><i class="fas fa-bug"></i></a>';
+				}else{
+					$debug = '';
+				}
+				$Datalogs = $db->table('logs')->like('detail', $value->kodeprapo)->orderBy('date', 'ASC')->orderBy('id', 'ASC')->get()->getResult();
+				$jumlahRow = count($Datalogs);
+				if ($jumlahRow > 1) {
+					// Lebih dari 1: ambil data terakhir & jam berwarna merah
+					$lastLog      = end($Datalogs);
+					$tanggal_saja = date('d-m-y', strtotime($lastLog->date));
+					$jam_saja     = date('H:i:s', strtotime($lastLog->date));
+					$tgl_format   = $tanggal_saja . '<br><span class="text-danger font-weight-bold">' . $jam_saja . '</span>';
+				} elseif ($jumlahRow == 1) {
+					// Sama dengan 1: ambil data tersebut & jam tanpa warna
+					$firstLog     = $Datalogs[0];
+					$tanggal_saja = date('d-m-y', strtotime($firstLog->date));
+					$jam_saja     = date('H:i:s', strtotime($firstLog->date));
+					$tgl_format   = $tanggal_saja . '<br><span>' . $jam_saja . '</span>';
+				} else {
+					// Kosong (0 row): string kosong
+					$tgl_format   = $value->tglrekam;
+				}
 				$count++;
 				$data[] = [
 					$count,
 					$value->kodeprapo,
-					$value->tglprapo,
+					$tgl_format,
 					$value->keterangan,
 					$status,
-					$editview,
-					$delete
+					$editview . $delete . $debug
 				];
 			}
 		}
@@ -1171,6 +1294,7 @@ class Pembelian extends BaseController
 		$taxes = $model_Global->_LoadProfile()->taxes_desimal;
 		$cabang = $session->get('cabang');
 		$level = $session->get('level');
+		$lvldebug = $session->get('debug');
 		$akses = $model_Global->cek_menu_akses($level, 322);
 		$db = db_connect();
 		$query = "SELECT * FROM ap_pofile where kodecbg='$cabang'";
@@ -1219,24 +1343,24 @@ class Pembelian extends BaseController
 
 				if ($akses->udel == 1 && $akses->uedit == 1) {
 					if ($value->statusid == 1) {
-						$editview = '<a href="' . base_url('pembelian/transaksi/pesananpembelian/entri/' . $value->id) . '" class="btn btn-primary"><i class="fa-solid fa-edit text-white"></i> Edit</a>';
-						$delete = '<button class="btn btn-danger" onclick="data_delete(' . $value->id . ')"><i class="fa-solid fa-trash text-white"></i> Hapus</button>';
+						$editview = '<a href="' . base_url('pembelian/transaksi/pesananpembelian/entri/' . $value->id) . '" class="btn"><i class="fa-solid fa-edit"></i></a>';
+						$delete = '<button class="btn" onclick="data_delete(' . $value->id . ')"><i class="fa-solid fa-trash"></i></button>';
 					} else if ($value->statusid == 3) {
-						$editview = '<a href="' . base_url('pembelian/transaksi/pesananpembelian/entri/' . $value->id) . '" class="btn btn-info"><i class="fa-solid fa-eye text-white"></i> View</a>';
+						$editview = '<a href="' . base_url('pembelian/transaksi/pesananpembelian/entri/' . $value->id) . '" class="btn"><i class="fa-solid fa-eye"></i></a>';
 						$delete = '';
 					} else {
 						$editview = '';
 						$delete = '';
 					}
 				} else if ($akses->udel == 1 && $akses->uedit == 0) {
-					$delete = '<button class="btn btn-danger" onclick="data_delete(' . $value->id . ')"><i class="fa-solid fa-trash text-white"></i> Hapus</button>';
+					$delete = '<button class="btn" onclick="data_delete(' . $value->id . ')"><i class="fa-solid fa-trash"></i></button>';
 					$editview = '';
 				} else if ($akses->udel == 0 && $akses->uedit == 1) {
 					if ($value->statusid == 1) {
-						$editview = '<a href="' . base_url('pembelian/transaksi/pesananpembelian/entri/' . $value->id) . '" class="btn btn-primary"><i class="fa-solid fa-edit text-white"></i> Edit</a>';
+						$editview = '<a href="' . base_url('pembelian/transaksi/pesananpembelian/entri/' . $value->id) . '" class="btn"><i class="fa-solid fa-edit"></i></a>';
 						$delete = '';
 					} else if ($value->statusid == 3) {
-						$editview = '<a href="' . base_url('pembelian/transaksi/pesananpembelian/entri/' . $value->id) . '" class="btn btn-info"><i class="fa-solid fa-eye text-white"></i> View</a>';
+						$editview = '<a href="' . base_url('pembelian/transaksi/pesananpembelian/entri/' . $value->id) . '" class="btn"><i class="fa-solid fa-eye"></i></a>';
 						$delete = '';
 					} else {
 						$editview = '';
@@ -1245,6 +1369,17 @@ class Pembelian extends BaseController
 				} else {
 					$editview = '';
 					$delete = '';
+				}
+
+				if($lvldebug == 1){
+					$debug = '<a class="btn" onclick="ShowMessageLogs(\'' . $value->kodepo . '\', \'PO\')"><i class="fas fa-bug"></i></a>';
+				}else{
+					$debug = '';
+				}
+				if( $akses->ucetak == 1){
+					$cetak = '<a href="' . base_url('pembelian/transaksi/pesananpembeliancetak/' . $value->kodepo) . '" target="_blank" class="btn"><i class="fa-solid fa-print"></i></a>';
+				}else{
+					$cetak = '';
 				}
 				$count++;
 				$data[] = [
@@ -1255,9 +1390,7 @@ class Pembelian extends BaseController
 					$value->ket,
 					$status,
 					$akses->uharga == 1 ? number_format($totalPoD) : '0',
-					$editview,
-					$delete,
-					$akses->ucetak == 1 ? '<a href="' . base_url('pembelian/transaksi/pesananpembeliancetak/' . $value->kodepo) . '" target="_blank" class="btn btn-secondary"><i class="fa-solid fa-print text-white"></i> Cetak</a>' : '',
+					$editview . $delete . $debug . $cetak
 				];
 			}
 		}
@@ -1714,6 +1847,7 @@ class Pembelian extends BaseController
 		$session = session();
 		$cabang = $session->get('cabang');
 		$level = $session->get('level');
+		$lvldebug = $session->get('debug');
 		$akses = $model_Global->cek_menu_akses($level, 3232);
 		$db = db_connect();
 		$query = "SELECT * FROM ap_lpb where kodecbg='$cabang'";
@@ -1737,25 +1871,30 @@ class Pembelian extends BaseController
 			}
 
 			if ($akses->udel == 1 && $akses->uedit == 1) {
-				$editview = '<a href="' . base_url('pembelian/transaksi/penerimaanbarang/entri/' . $value->id) . '" class="btn btn-info"><i class="fa-solid fa-edit text-white"></i> Edit</a>';
+				$editview = '<a href="' . base_url('pembelian/transaksi/penerimaanbarang/entri/' . $value->id) . '" class="btn"><i class="fa-solid fa-edit"></i></a>';
 				if ($value->no_terima != 3) {
-					$delete = '<button class="btn btn-danger" onclick="data_delete(' . $value->id . ')"><i class="fa-solid fa-trash text-white"></i> Hapus</button>';
+					$delete = '<button class="btn" onclick="data_delete(' . $value->id . ')"><i class="fa-solid fa-trash"></i></button>';
 				} else {
 					$delete = '';
 				}
 			} else if ($akses->udel == 1 && $akses->uedit == 0) {
 				if ($value->no_terima != 3) {
-					$delete = '<button class="btn btn-danger" onclick="data_delete(' . $value->id . ')"><i class="fa-solid fa-trash text-white"></i> Hapus</button>';
+					$delete = '<button class="btn" onclick="data_delete(' . $value->id . ')"><i class="fa-solid fa-trash"></i></button>';
 				} else {
 					$delete = '';
 				}
 				$editview = '';
 			} else if ($akses->udel == 0 && $akses->uedit == 1) {
-				$editview = '<a href="' . base_url('pembelian/transaksi/penerimaanbarang/entri/' . $value->id) . '" class="btn btn-info"><i class="fa-solid fa-edit text-white"></i> Edit</a>';
+				$editview = '<a href="' . base_url('pembelian/transaksi/penerimaanbarang/entri/' . $value->id) . '" class="btn"><i class="fa-solid fa-edit"></i></a>';
 				$delete = '';
 			} else {
 				$editview = '';
 				$delete = '';
+			}
+			if($lvldebug == 1){
+				$debug = '<a class="btn" onclick="ShowMessageLogs(\'' . $value->nolpb . '\', \'PB\')"><i class="fas fa-bug"></i></a>';
+			}else{
+				$debug = '';
 			}
 			$count++;
 			$data[] = [
@@ -1766,8 +1905,7 @@ class Pembelian extends BaseController
 				$db->table('ap_supplier')->where('kode', $value->kodesup)->get()->getRow()->nama ?? '',
 				$value->keterangan,
 				$status,
-				$editview,
-				$delete,
+				$editview . $delete . $debug
 			];
 		}
 
@@ -2086,6 +2224,7 @@ class Pembelian extends BaseController
 		$session = session();
 		$cabang = $session->get('cabang');
 		$level = $session->get('level');
+		$lvldebug = $session->get('debug');
 		$akses = $model_Global->cek_menu_akses($level, 324);
 		$db = db_connect();
 		$query = "SELECT * FROM ap_pufile where kodecbg='$cabang'";
@@ -2111,17 +2250,22 @@ class Pembelian extends BaseController
 				$status = '';
 			}
 			if ($akses->udel == 1 && $akses->uedit == 1) {
-				$editview = '<a href="' . base_url('pembelian/transaksi/fakturpembelian/entri/' . $value->id) . '" class="btn btn-info"><i class="fa-solid fa-eye text-white"></i> View</a>';
-				$delete = '<button class="btn btn-danger" onclick="data_delete(' . $value->id . ')"><i class="fa-solid fa-trash text-white"></i> Hapus</button>';
+				$editview = '<a href="' . base_url('pembelian/transaksi/fakturpembelian/entri/' . $value->id) . '" class="btn"><i class="fa-solid fa-eye"></i></a>';
+				$delete = '<button class="btn" onclick="data_delete(' . $value->id . ')"><i class="fa-solid fa-trash"></i></button>';
 			} else if ($akses->udel == 1 && $akses->uedit == 0) {
-				$delete = '<button class="btn btn-danger" onclick="data_delete(' . $value->id . ')"><i class="fa-solid fa-trash text-white"></i> Hapus</button>';
+				$delete = '<button class="btn" onclick="data_delete(' . $value->id . ')"><i class="fa-solid fa-trash"></i></button>';
 				$editview = '';
 			} else if ($akses->udel == 0 && $akses->uedit == 1) {
-				$editview = '<a href="' . base_url('pembelian/transaksi/fakturpembelian/entri/' . $value->id) . '" class="btn btn-info"><i class="fa-solid fa-eye text-white"></i> View</a>';
+				$editview = '<a href="' . base_url('pembelian/transaksi/fakturpembelian/entri/' . $value->id) . '" class="btn"><i class="fa-solid fa-eye"></i></a>';
 				$delete = '';
 			} else {
 				$editview = '';
 				$delete = '';
+			}
+			if($lvldebug == 1){
+				$debug = '<a class="btn" onclick="ShowMessageLogs(\'' . $value->kodepu . '\', \'PU\')"><i class="fas fa-bug"></i></a>';
+			}else{
+				$debug = '';
 			}
 			$count++;
 			$data[] = [
@@ -2136,8 +2280,7 @@ class Pembelian extends BaseController
 				date('d-m-Y', strtotime($value->tgljthtempo)),
 				$akses->uharga == 1 ? number_format($value->totalpu) : '0',
 				$akses->uharga == 1 ? number_format($value->jumlahbayar + $value->uangmuka) : '0',
-				$editview,
-				'',
+				$editview . $debug,
 			];
 		}
 

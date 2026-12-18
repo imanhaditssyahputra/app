@@ -152,6 +152,7 @@ class Penjualan extends BaseController
 
 	public function getMessageLog1($data, $tipe)
 	{
+		error_reporting(0);
 		$model_Global =  model('Global_model', 'M_GLOBAL');
 		$session = session();
 		$level = $session->get('level');
@@ -173,10 +174,42 @@ class Penjualan extends BaseController
 			$logSOP = $db->table('logs')->like('detail', $query->kodeso)->orderBy('date', 'ASC')->orderBy('id', 'ASC')->get()->getResult();
 			$logSDP = $db->table('logs')->like('detail', $query->kodesd)->orderBy('date', 'ASC')->orderBy('id', 'ASC')->get()->getResult();
 			$logSIP = $db->table('logs')->like('detail', $data)->orderBy('date', 'ASC')->orderBy('id', 'ASC')->get()->getResult();
+		}else if($tipe == 'PO'){
+			$query = $db->table('ap_pofile')->getWhere(['kodepo' => $data])->getRow();
+			if($query->kodeprapo != ''){
+				$logPRAPO = $db->table('logs')->like('detail', $query->kodeprapo)->orderBy('date', 'ASC')->orderBy('id', 'ASC')->get()->getResult();
+			}
+			$logPO = $db->table('logs')->like('detail', 'kode '. $data)->orderBy('date', 'ASC')->orderBy('id', 'ASC')->get()->getResult();
+		}else if($tipe == 'PB'){
+			$query = $db->table('ap_lpb')->getWhere(['nolpb' => $data])->getRow();
+			$query2 = $db->table('ap_pofile')->getWhere(['kodepo' => $query->kodepo])->getRow();
+			if($query2->kodeprapo != ''){
+				$logPRAPO = $db->table('logs')->like('detail', $query2->kodeprapo)->orderBy('date', 'ASC')->orderBy('id', 'ASC')->get()->getResult();
+			}
+			$logPO = $db->table('logs')->like('detail', 'kode '. $query->kodepo)->orderBy('date', 'ASC')->orderBy('id', 'ASC')->get()->getResult();
+			$logPB = $db->table('logs')->like('detail', $data)->orderBy('date', 'ASC')->orderBy('id', 'ASC')->get()->getResult();
+		}else if($tipe == 'PU'){
+			$query = $db->table('ap_pufile')->getWhere(['kodepu' => $data])->getRow();
+			$query2 = $db->table('ap_pofile')->getWhere(['kodepo' => $query->kodepo])->getRow();
+			if($query2->kodeprapo != ''){
+				$logPRAPO = $db->table('logs')->like('detail', $query2->kodeprapo)->orderBy('date', 'ASC')->orderBy('id', 'ASC')->get()->getResult();
+			}
+			$logPO = $db->table('logs')->like('detail', 'kode '. $query->kodepo)->orderBy('date', 'ASC')->orderBy('id', 'ASC')->get()->getResult();
+			$logPB = $db->table('logs')->like('detail', $query->kodepb)->orderBy('date', 'ASC')->orderBy('id', 'ASC')->get()->getResult();
+			$logPU = $db->table('logs')->like('detail', $data)->orderBy('date', 'ASC')->orderBy('id', 'ASC')->get()->getResult();
+		}else if($tipe == 'MC'){
+			$query = $db->table('inv_mutasi_cabang')->getWhere(['nomutasi_cabang' => $data])->getRow();
+			$logMMC = $db->table('logs')->like('detail', 'kode '. $query->nomohon)->orderBy('date', 'ASC')->orderBy('id', 'ASC')->get()->getResult();
+			$logMC = $db->table('logs')->like('detail', 'kode '. $data)->orderBy('date', 'ASC')->orderBy('id', 'ASC')->get()->getResult();
+		}else if($tipe == 'AMC'){
+			$query = $db->table('inv_acc_mutasi_cabang')->getWhere(['noacc_mutasi' => $data])->getRow();
+			$logMMC = $db->table('logs')->like('detail', 'kode '. $query->nomohon)->orderBy('date', 'ASC')->orderBy('id', 'ASC')->get()->getResult();
+			$logMC = $db->table('logs')->like('detail', 'kode '. $query->nomutasi_cabang)->orderBy('date', 'ASC')->orderBy('id', 'ASC')->get()->getResult();
+			$logAMC = $db->table('logs')->like('detail', $data)->orderBy('date', 'ASC')->orderBy('id', 'ASC')->get()->getResult();
 		}
 		
 		$tanggal_terakhirSOP = ''; // Variabel penanda untuk melacak tanggal sebelumnya
-
+		// PENJUALAN
 		foreach ($logSOP as $value) {
 			$Datauser = $db->table('userlogin')->getWhere(['uidlogin' => $value->userid])->getRow();
 			
@@ -248,6 +281,255 @@ class Penjualan extends BaseController
 					</div>';
 		}
 		foreach ($logSIP as $value) {
+			$Datauser = $db->table('userlogin')->getWhere(['uidlogin' => $value->userid])->getRow();
+			
+			// Ambil format tanggal saja (tanpa jam) untuk pembanding
+			$tanggal_sekarang = date('Y-m-d', strtotime($value->date));
+
+			// JIKA TANGGAL BERBEDA DENGAN LOG SEBELUMNYA, CETAK GARIS TANGGAL BARU
+			if ($tanggal_sekarang != $tanggal_terakhirSOP) {
+				$html .= '<div class="text-center my-4 position-relative">
+							<hr class="position-absolute top-50 start-0 end-0 m-0 z-0">
+							<span class="bg-light px-3 text-secondary fw-bold small position-relative z-1">' . date('d-M-Y', strtotime($value->date)) . '</span>
+						</div>';
+				
+				// Perbarui penanda dengan tanggal yang baru saja dicetak
+				$tanggal_terakhirSOP = $tanggal_sekarang; 
+			}
+					
+			$html .= '<div class="d-flex align-items-start mb-3 text-start">
+						<div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center fw-bold me-3 shadow-sm" style="width: 38px; height: 38px; flex-shrink: 0;"> 
+							<img class="rounded-circle header-profile-user" src="' . BASEURL . 'assets/puser/' . $Datauser->avatar . '" alt="Header Avatar"> 
+						</div>
+
+						<div>
+							<div class="small">
+								<span class="fw-bold text-dark">'.$value->userid.'</span>
+								<span class="text-muted ms-1">'.date('d-M-Y H:i:s', strtotime($value->date)).'</span>
+							</div>
+							<div class="text-secondary small mt-1">
+								<ul class="list-unstyled mb-0 ps-0">
+									<li>'.$value->detail.'</li>
+								</ul>
+							</div>
+						</div>
+					</div>';
+		}
+
+		// PEMBELIAN
+		foreach ($logPRAPO as $value) {
+			$Datauser = $db->table('userlogin')->getWhere(['uidlogin' => $value->userid])->getRow();
+			
+			// Ambil format tanggal saja (tanpa jam) untuk pembanding
+			$tanggal_sekarang = date('Y-m-d', strtotime($value->date));
+
+			// JIKA TANGGAL BERBEDA DENGAN LOG SEBELUMNYA, CETAK GARIS TANGGAL BARU
+			if ($tanggal_sekarang != $tanggal_terakhirSOP) {
+				$html .= '<div class="text-center my-4 position-relative">
+							<hr class="position-absolute top-50 start-0 end-0 m-0 z-0">
+							<span class="bg-light px-3 text-secondary fw-bold small position-relative z-1">' . date('d-M-Y', strtotime($value->date)) . '</span>
+						</div>';
+				
+				// Perbarui penanda dengan tanggal yang baru saja dicetak
+				$tanggal_terakhirSOP = $tanggal_sekarang; 
+			}
+					
+			$html .= '<div class="d-flex align-items-start mb-3 text-start">
+						<div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center fw-bold me-3 shadow-sm" style="width: 38px; height: 38px; flex-shrink: 0;"> 
+							<img class="rounded-circle header-profile-user" src="' . BASEURL . 'assets/puser/' . $Datauser->avatar . '" alt="Header Avatar"> 
+						</div>
+
+						<div>
+							<div class="small">
+								<span class="fw-bold text-dark">'.$value->userid.'</span>
+								<span class="text-muted ms-1">'.date('d-M-Y H:i:s', strtotime($value->date)).'</span>
+							</div>
+							<div class="text-secondary small mt-1">
+								<ul class="list-unstyled mb-0 ps-0">
+									<li>'.$value->detail.'</li>
+								</ul>
+							</div>
+						</div>
+					</div>';
+		}
+		foreach ($logPO as $value) {
+			$Datauser = $db->table('userlogin')->getWhere(['uidlogin' => $value->userid])->getRow();
+			
+			// Ambil format tanggal saja (tanpa jam) untuk pembanding
+			$tanggal_sekarang = date('Y-m-d', strtotime($value->date));
+
+			// JIKA TANGGAL BERBEDA DENGAN LOG SEBELUMNYA, CETAK GARIS TANGGAL BARU
+			if ($tanggal_sekarang != $tanggal_terakhirSOP) {
+				$html .= '<div class="text-center my-4 position-relative">
+							<hr class="position-absolute top-50 start-0 end-0 m-0 z-0">
+							<span class="bg-light px-3 text-secondary fw-bold small position-relative z-1">' . date('d-M-Y', strtotime($value->date)) . '</span>
+						</div>';
+				
+				// Perbarui penanda dengan tanggal yang baru saja dicetak
+				$tanggal_terakhirSOP = $tanggal_sekarang; 
+			}
+					
+			$html .= '<div class="d-flex align-items-start mb-3 text-start">
+						<div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center fw-bold me-3 shadow-sm" style="width: 38px; height: 38px; flex-shrink: 0;"> 
+							<img class="rounded-circle header-profile-user" src="' . BASEURL . 'assets/puser/' . $Datauser->avatar . '" alt="Header Avatar"> 
+						</div>
+
+						<div>
+							<div class="small">
+								<span class="fw-bold text-dark">'.$value->userid.'</span>
+								<span class="text-muted ms-1">'.date('d-M-Y H:i:s', strtotime($value->date)).'</span>
+							</div>
+							<div class="text-secondary small mt-1">
+								<ul class="list-unstyled mb-0 ps-0">
+									<li>'.$value->detail.'</li>
+								</ul>
+							</div>
+						</div>
+					</div>';
+		}
+		foreach ($logPB as $value) {
+			$Datauser = $db->table('userlogin')->getWhere(['uidlogin' => $value->userid])->getRow();
+			
+			// Ambil format tanggal saja (tanpa jam) untuk pembanding
+			$tanggal_sekarang = date('Y-m-d', strtotime($value->date));
+
+			// JIKA TANGGAL BERBEDA DENGAN LOG SEBELUMNYA, CETAK GARIS TANGGAL BARU
+			if ($tanggal_sekarang != $tanggal_terakhirSOP) {
+				$html .= '<div class="text-center my-4 position-relative">
+							<hr class="position-absolute top-50 start-0 end-0 m-0 z-0">
+							<span class="bg-light px-3 text-secondary fw-bold small position-relative z-1">' . date('d-M-Y', strtotime($value->date)) . '</span>
+						</div>';
+				
+				// Perbarui penanda dengan tanggal yang baru saja dicetak
+				$tanggal_terakhirSOP = $tanggal_sekarang; 
+			}
+					
+			$html .= '<div class="d-flex align-items-start mb-3 text-start">
+						<div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center fw-bold me-3 shadow-sm" style="width: 38px; height: 38px; flex-shrink: 0;"> 
+							<img class="rounded-circle header-profile-user" src="' . BASEURL . 'assets/puser/' . $Datauser->avatar . '" alt="Header Avatar"> 
+						</div>
+
+						<div>
+							<div class="small">
+								<span class="fw-bold text-dark">'.$value->userid.'</span>
+								<span class="text-muted ms-1">'.date('d-M-Y H:i:s', strtotime($value->date)).'</span>
+							</div>
+							<div class="text-secondary small mt-1">
+								<ul class="list-unstyled mb-0 ps-0">
+									<li>'.$value->detail.'</li>
+								</ul>
+							</div>
+						</div>
+					</div>';
+		}
+		foreach ($logPU as $value) {
+			$Datauser = $db->table('userlogin')->getWhere(['uidlogin' => $value->userid])->getRow();
+			
+			// Ambil format tanggal saja (tanpa jam) untuk pembanding
+			$tanggal_sekarang = date('Y-m-d', strtotime($value->date));
+
+			// JIKA TANGGAL BERBEDA DENGAN LOG SEBELUMNYA, CETAK GARIS TANGGAL BARU
+			if ($tanggal_sekarang != $tanggal_terakhirSOP) {
+				$html .= '<div class="text-center my-4 position-relative">
+							<hr class="position-absolute top-50 start-0 end-0 m-0 z-0">
+							<span class="bg-light px-3 text-secondary fw-bold small position-relative z-1">' . date('d-M-Y', strtotime($value->date)) . '</span>
+						</div>';
+				
+				// Perbarui penanda dengan tanggal yang baru saja dicetak
+				$tanggal_terakhirSOP = $tanggal_sekarang; 
+			}
+					
+			$html .= '<div class="d-flex align-items-start mb-3 text-start">
+						<div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center fw-bold me-3 shadow-sm" style="width: 38px; height: 38px; flex-shrink: 0;"> 
+							<img class="rounded-circle header-profile-user" src="' . BASEURL . 'assets/puser/' . $Datauser->avatar . '" alt="Header Avatar"> 
+						</div>
+
+						<div>
+							<div class="small">
+								<span class="fw-bold text-dark">'.$value->userid.'</span>
+								<span class="text-muted ms-1">'.date('d-M-Y H:i:s', strtotime($value->date)).'</span>
+							</div>
+							<div class="text-secondary small mt-1">
+								<ul class="list-unstyled mb-0 ps-0">
+									<li>'.$value->detail.'</li>
+								</ul>
+							</div>
+						</div>
+					</div>';
+		}
+
+		// INVENTORY MUTASI
+		foreach ($logMMC as $value) {
+			$Datauser = $db->table('userlogin')->getWhere(['uidlogin' => $value->userid])->getRow();
+			
+			// Ambil format tanggal saja (tanpa jam) untuk pembanding
+			$tanggal_sekarang = date('Y-m-d', strtotime($value->date));
+
+			// JIKA TANGGAL BERBEDA DENGAN LOG SEBELUMNYA, CETAK GARIS TANGGAL BARU
+			if ($tanggal_sekarang != $tanggal_terakhirSOP) {
+				$html .= '<div class="text-center my-4 position-relative">
+							<hr class="position-absolute top-50 start-0 end-0 m-0 z-0">
+							<span class="bg-light px-3 text-secondary fw-bold small position-relative z-1">' . date('d-M-Y', strtotime($value->date)) . '</span>
+						</div>';
+				
+				// Perbarui penanda dengan tanggal yang baru saja dicetak
+				$tanggal_terakhirSOP = $tanggal_sekarang; 
+			}
+					
+			$html .= '<div class="d-flex align-items-start mb-3 text-start">
+						<div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center fw-bold me-3 shadow-sm" style="width: 38px; height: 38px; flex-shrink: 0;"> 
+							<img class="rounded-circle header-profile-user" src="' . BASEURL . 'assets/puser/' . $Datauser->avatar . '" alt="Header Avatar"> 
+						</div>
+
+						<div>
+							<div class="small">
+								<span class="fw-bold text-dark">'.$value->userid.'</span>
+								<span class="text-muted ms-1">'.date('d-M-Y H:i:s', strtotime($value->date)).'</span>
+							</div>
+							<div class="text-secondary small mt-1">
+								<ul class="list-unstyled mb-0 ps-0">
+									<li>'.$value->detail.'</li>
+								</ul>
+							</div>
+						</div>
+					</div>';
+		}
+		foreach ($logMC as $value) {
+			$Datauser = $db->table('userlogin')->getWhere(['uidlogin' => $value->userid])->getRow();
+			
+			// Ambil format tanggal saja (tanpa jam) untuk pembanding
+			$tanggal_sekarang = date('Y-m-d', strtotime($value->date));
+
+			// JIKA TANGGAL BERBEDA DENGAN LOG SEBELUMNYA, CETAK GARIS TANGGAL BARU
+			if ($tanggal_sekarang != $tanggal_terakhirSOP) {
+				$html .= '<div class="text-center my-4 position-relative">
+							<hr class="position-absolute top-50 start-0 end-0 m-0 z-0">
+							<span class="bg-light px-3 text-secondary fw-bold small position-relative z-1">' . date('d-M-Y', strtotime($value->date)) . '</span>
+						</div>';
+				
+				// Perbarui penanda dengan tanggal yang baru saja dicetak
+				$tanggal_terakhirSOP = $tanggal_sekarang; 
+			}
+					
+			$html .= '<div class="d-flex align-items-start mb-3 text-start">
+						<div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center fw-bold me-3 shadow-sm" style="width: 38px; height: 38px; flex-shrink: 0;"> 
+							<img class="rounded-circle header-profile-user" src="' . BASEURL . 'assets/puser/' . $Datauser->avatar . '" alt="Header Avatar"> 
+						</div>
+
+						<div>
+							<div class="small">
+								<span class="fw-bold text-dark">'.$value->userid.'</span>
+								<span class="text-muted ms-1">'.date('d-M-Y H:i:s', strtotime($value->date)).'</span>
+							</div>
+							<div class="text-secondary small mt-1">
+								<ul class="list-unstyled mb-0 ps-0">
+									<li>'.$value->detail.'</li>
+								</ul>
+							</div>
+						</div>
+					</div>';
+		}
+		foreach ($logAMC as $value) {
 			$Datauser = $db->table('userlogin')->getWhere(['uidlogin' => $value->userid])->getRow();
 			
 			// Ambil format tanggal saja (tanpa jam) untuk pembanding
@@ -430,8 +712,7 @@ class Penjualan extends BaseController
 			$aksi = $normalisasiAksi($value->aksi);
 
 			if (
-				$aksi == 'INSERT' &&
-				strtoupper($value->jenis_transaksi ?? '') == 'SO'
+				$aksi == 'INSERT'
 			) {
 				$waktuCreateAwalSO = date(
 					'Y-m-d H:i',
@@ -512,7 +793,6 @@ class Penjualan extends BaseController
 			$isCreateAwalSO = false;
 
 			if (
-				$log['jenis_transaksi'] == 'SO' &&
 				$log['aksi'] == 'INSERT' &&
 				$log['waktu_menit'] == $waktuCreateAwalSO
 			) {
@@ -563,7 +843,7 @@ class Penjualan extends BaseController
 			// =====================================================
 			if ($isCreateAwalSO) {
 
-				$judul = 'membuat SO baru dengan no. bukti ' . $data;
+				$judul = 'membuat data baru dengan no. bukti ' . $data;
 				$warna = 'success';
 				$icon  = 'fa-plus-circle';
 
@@ -1734,6 +2014,7 @@ class Penjualan extends BaseController
 
 		public function pesananmasuksave()
 		{
+			error_reporting(0);
 			helper('log_transaksi'); 
 			$model_Global =  model('Global_model', 'M_GLOBAL');
 			$taxes = $model_Global->_LoadProfile()->taxes_desimal;
@@ -2929,7 +3210,7 @@ class Penjualan extends BaseController
 				$query .= " and tglkirim between '$tgl1' and '$tgl2'";
 			} else {
 				$query .= " and year(tglkirim)= (select periode_tahun from ms_identity) and
-            month(tglkirim)= (select periode_bulan from ms_identity)";
+            				month(tglkirim)= (select periode_bulan from ms_identity)";
 			}
 			$res = $db->query($query)->getResult();
 			$result = array();

@@ -93,7 +93,7 @@ define('EVENT_PRIORITY_NORMAL', 100);
  */
 define('EVENT_PRIORITY_HIGH', 10);
 
-defined('BASEURL')      || define('BASEURL', 'http://localhost/officeajfcorp/');
+defined('BASEURL')      || define('BASEURL', 'http://localhost/apps/');
 defined('ASSETS')      || define('ASSETS', BASEURL . 'public/assets/');
 defined('CSS')      || define('CSS', BASEURL . 'public/css/');
 defined('JS')      || define('JS', BASEURL . 'public/js/');
