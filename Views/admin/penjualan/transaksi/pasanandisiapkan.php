@@ -84,7 +84,7 @@
         }
     }
 
-    function ShowMessageLogs(data) {
+    function ShowMessageLogs(data, tipe) {
         var xhttp;
         if (data == "") {
             document.getElementById("daftarlogs").innerHTML = "";
@@ -97,7 +97,7 @@
                 document.getElementById("daftarlogs").innerHTML = this.responseText;
             }
         };
-        xhttp.open("GET", "<?= base_url('penjualan/transaksi/ShowMessageLogs/') ?>" + data, true);
+        xhttp.open("GET", "<?= base_url('penjualan/transaksi/ShowMessageLogs1/') ?>" + data + "/" + tipe, true);
         xhttp.send(); 
     }
 </script>

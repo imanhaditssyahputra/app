@@ -17,9 +17,7 @@
                             <th>Keterangan</th>
                             <th>Status</th>
                             <th>Total</th>
-                            <th style="width: 10%;">&nbsp</th>
-                            <th style="width: 10%;">&nbsp</th>
-                            <th style="width: 10%;">&nbsp</th>
+                            <th style="width: 20%;">&nbsp</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -29,7 +27,7 @@
                         <tr>
                             <td colspan="6" class="fw-bold">Total</td>
                             <td>0</td>
-                            <td colspan="3"></td>
+                            <td colspan="1"></td>
                         </tr>
                     </tfoot>
                 </table>
@@ -94,5 +92,22 @@
                 }
             });
         }
+    }
+
+    function ShowMessageLogs(data, tipe) {
+        var xhttp;
+        if (data == "") {
+            document.getElementById("daftarlogs").innerHTML = "";
+            return;
+        }
+        xhttp = new XMLHttpRequest();
+        xhttp.onreadystatechange = function() {
+            if (this.readyState == 4 && this.status == 200) {
+                $('#messagelog').modal('show');
+                document.getElementById("daftarlogs").innerHTML = this.responseText;
+            }
+        };
+        xhttp.open("GET", "<?= base_url('penjualan/transaksi/ShowMessageLogs1/') ?>" + data+ "/" + tipe, true);
+        xhttp.send(); 
     }
 </script>

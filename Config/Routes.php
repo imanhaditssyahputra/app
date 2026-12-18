@@ -278,6 +278,8 @@ if (session()->get('is_logged_in') == true) {
         //Third Link
         $routes->group('transaksi', static function ($routes) {
             $routes->get('ShowMessageLogs/(:any)', 'Penjualan::getMessageLog/$1');
+            $routes->get('ShowMessageLogs1/(:any)/(:any)', 'Penjualan::getMessageLog1/$1/$2');
+            $routes->get('ShowMessageLogsDetail/(:any)', 'Penjualan::getMessageLogDetail/$1');
 
             $routes->get('pesananmasuk', 'Penjualan::pesanan_masuk');
             $routes->get('pesanantable/(:any)/(:any)', 'Penjualan::pesanan_table/$1/$2');

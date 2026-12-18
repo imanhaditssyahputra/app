@@ -127,6 +127,7 @@ if (!empty($id)) {
                                                                             <select name="kode[]" id="kode<?= $count ?>" class="barang_filter form-select input-xlarge">
                                                                                 <option value="<?= $value->kodeitem; ?>"><?= $barang->namabarang; ?></option>
                                                                             </select>
+                                                                            <input type="hidden" name="id_detail[]" value="<?= $value->id ?>">
                                                                         </td>
                                                                         <td>
                                                                             <input name="qty[]" id="qty<?= $count ?>" type="text" class="form-control input-medium rightJustified" value="<?= $value->qtyprapo ?>">
@@ -158,6 +159,7 @@ if (!empty($id)) {
                                                                             <select name="kode[]" id="kode<?= $count ?>" class="barang_filter form-select input-xlarge">
                                                                                 <option value="<?= $value->kodeitem; ?>"><?= $barang->namabarang; ?></option>
                                                                             </select>
+                                                                            <input type="hidden" name="id_detail[]" value="<?= $value->id ?>">
                                                                         </td>
                                                                         <td>
                                                                             <input name="qty[]" id="qty<?= $count ?>" onchange="check_qty(this.value, <?= $count ?>)" type="text" class="form-control rightJustified input-medium" value="<?= $value->qtyprapo - $value->qtykirim ?>" readonly>
@@ -183,8 +185,8 @@ if (!empty($id)) {
                                                                     <td>
                                                                         <select onchange="selectCurrent(this.value,1)" name="kode[]" id="kode1" class="barang_filter form-select input-xlarge ">
                                                                             <option unit="" value="" stock="" price="">--- Pilih Barang ---</option>
-
                                                                         </select>
+                                                                        <input type="hidden" name="id_detail[]" value="0">
                                                                     </td>
                                                                     <td>
                                                                         <input name="qty[]" value="0" id="qty1" type="text" onchange="check_qty(this.value, 1)" class="form-control input-medium rightJustified">
@@ -342,7 +344,8 @@ if (!empty($id)) {
 
         if(id !==""){
             var akun = "<select name='kode[]' id=kode" + idrowx + " onchange='selectCurrent(this.value," + idrowx +
-                ")' class='barang_filter form-control' required ><option value=''>--- Pilih Barang ---</option></select>";
+                ")' class='barang_filter form-control' required ><option value=''>--- Pilih Barang ---</option></select>" +
+                "<input type='hidden' name='id_detail[]' value='0'>";
             td1.innerHTML = akun;
             td2.innerHTML = "<input name='qty[]' id=qty" + idrowx + 
                 " onchange='check_qty(this.value," + idrowx +

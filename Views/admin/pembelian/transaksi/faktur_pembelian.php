@@ -26,7 +26,6 @@ main_button($tambah, 0, 1, 'pembelian/transaksi/fakturpembelian/entri');
                             <th style="text-align: center">Total Faktur</th>
                             <th style="text-align: center">Pembayaran</th>
                             <th>&nbsp;</th>
-                            <th>&nbsp;</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -37,7 +36,7 @@ main_button($tambah, 0, 1, 'pembelian/transaksi/fakturpembelian/entri');
                         <td colspan="9" style="text-align:right">Total:</td>
                         <td style="text-align:right"></td>
                         <td style="text-align:right"></td>
-                        <td colspan="2"></td>
+                        <td colspan="1"></td>
                     </tfoot>
                 </table>
             </div>
@@ -97,5 +96,22 @@ main_button($tambah, 0, 1, 'pembelian/transaksi/fakturpembelian/entri');
         var tgl1 = document.getElementById("tanggal1").value;
         var tgl2 = document.getElementById("tanggal2").value;
         table.ajax.url("<?= base_url('pembelian/transaksi/fakturpembeliantable/') ?>" + tgl1 + "/" + tgl2).load();
+    }
+
+    function ShowMessageLogs(data, tipe) {
+        var xhttp;
+        if (data == "") {
+            document.getElementById("daftarlogs").innerHTML = "";
+            return;
+        }
+        xhttp = new XMLHttpRequest();
+        xhttp.onreadystatechange = function() {
+            if (this.readyState == 4 && this.status == 200) {
+                $('#messagelog').modal('show');
+                document.getElementById("daftarlogs").innerHTML = this.responseText;
+            }
+        };
+        xhttp.open("GET", "<?= base_url('penjualan/transaksi/ShowMessageLogs1/') ?>" + data+ "/" + tipe, true);
+        xhttp.send(); 
     }
 </script>

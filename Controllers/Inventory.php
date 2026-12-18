@@ -2555,11 +2555,11 @@ class Inventory extends BaseController
         $cek = $session->get('level');
         if (!empty($cek)) {
             $query = "SELECT a.kodeitem, a.namabarang, a.stok, a.satuan, b.kodeitem, b.qty_saldo , b.no_batch 
-            FROM inv_barang a INNER JOIN inv_nobatch b ON a.kodeitem = b.kodeitem";
+            FROM inv_barang a INNER JOIN inv_nobatch b ON a.kodeitem = b.kodeitem where qty_saldo != 0";
             if ($cabang != '0') {
                 $dataUnit = $db->table("ms_unit")->where(['kode' => $cabang])->get()->getRow();
                 $namaCabang = $dataUnit->nama;
-                $query .= " WHERE a.kdcbg = '$cabang' AND b.cabang ='$cabang' ";
+                $query .= " and a.kdcbg = '$cabang' AND b.cabang ='$cabang' ";
             } else {
                 $namaCabang = 'All';
             }
@@ -3983,9 +3983,27 @@ class Inventory extends BaseController
                 }else{
                     $debug = '';
                 }
+                $Datalogs = $db->table('logs')->like('detail', $value->nomohon)->orderBy('date', 'ASC')->orderBy('id', 'ASC')->get()->getResult();
+				$jumlahRow = count($Datalogs);
+				if ($jumlahRow > 1) {
+					// Lebih dari 1: ambil data terakhir & jam berwarna merah
+					$lastLog      = end($Datalogs);
+					$tanggal_saja = date('d-m-y', strtotime($lastLog->date));
+					$jam_saja     = date('H:i:s', strtotime($lastLog->date));
+					$tgl_format   = $tanggal_saja . '<br><span class="text-danger font-weight-bold">' . $jam_saja . '</span>';
+				} elseif ($jumlahRow == 1) {
+					// Sama dengan 1: ambil data tersebut & jam tanpa warna
+					$firstLog     = $Datalogs[0];
+					$tanggal_saja = date('d-m-y', strtotime($firstLog->date));
+					$jam_saja     = date('H:i:s', strtotime($firstLog->date));
+					$tgl_format   = $tanggal_saja . '<br><span>' . $jam_saja . '</span>';
+				} else {
+					// Kosong (0 row): string kosong
+					$tgl_format   = $value->tglrekam;
+				}
                 $data[] = [
                     $value->nomohon,
-                    $value->tglrekam,
+                    $tgl_format,
                     $namecabangasal->nama,
                     $namecabangtujuan->nama,
                     $value->keterangan,
@@ -4025,6 +4043,7 @@ class Inventory extends BaseController
     public function permohonanMutasiCabang_save()
     {
         error_reporting(0);
+        helper('log_transaksi'); 
         $model_Global =  model('Global_model', 'M_GLOBAL');
         $input = $this->request->getPost();
         $db = db_connect();
@@ -4039,6 +4058,7 @@ class Inventory extends BaseController
         $builderGudang      = $db->table('inv_gudang');
         $builderInvBarang   = $db->table('inv_barang');
         if ($akses->uadd == 1 || $akses->uedit == 1) {
+            $id_detail         = $input['id_detail'];
             $kode              = $input['kode'];
             $qty               = $input['qty'];
             $sat               = $input['sat'];
@@ -4057,7 +4077,8 @@ class Inventory extends BaseController
             $kode == null ? $_kode = array('0') : $_kode = $kode;
 
             if ($param != 0) {
-
+                
+				$DataDetail = $builderDetail->getWhere(['nomohon' => $input['nomorbukti'], 'cabang' => $input['cabang_asal']])->getResult();
                 if ($DatamohonCabang->statusid == 3) {
                     $DataDetail = $builderDetail->getWhere(['nomohon' => $input['nomorbukti'], 'cabang' => $input['cabang_asal']])->getResult();
 
@@ -4089,6 +4110,85 @@ class Inventory extends BaseController
             }
             $jumdata  = count($_kode);
 
+            $kolom_pantau = ['kodeitem', 'qtymohon', 'satuan'];
+
+            // AUDIT KHUSUS EDIT MMC DENGAN STATUS SELAIN 3
+            if ($param != 0 && $DatamohonCabang->statusid != 3) {
+
+                // Ubah ID detail dari form menjadi integer
+                $submittedIds = array_map('intval', $id_detail);
+
+                // A. CEK DETAIL LAMA: UPDATE ATAU DELETE
+                foreach ($DataDetail as $oldData) {
+
+                    $OldDataArray = [
+                        'kodeitem' => $oldData->kodeitem,
+                        'qtymohon' => $oldData->qtymohon,
+                        'satuan'   => $oldData->satuan,
+                    ];
+
+                    // Cari posisi ID detail lama di data form
+                    $index = array_search(
+                        (int) $oldData->idmohon,
+                        $submittedIds,
+                        true
+                    );
+
+                    if ($index === false || empty($kode[$index])) {
+
+                        // ID lama tidak ditemukan di form = DELETE
+                        audit_log_detail(
+                            $input['nomorbukti'],
+                            'MMC',
+                            $kolom_pantau,
+                            $OldDataArray,
+                            null
+                        );
+
+                    } else {
+
+                        // ID lama ditemukan = cek perubahan data
+                        $NewDataArray = [
+                            'kodeitem' => $kode[$index],
+                            'qtymohon' => $qty[$index],
+                            'satuan'   => $sat[$index],
+                        ];
+
+                        audit_log_detail(
+                            $input['nomorbukti'],
+                            'MMC',
+                            $kolom_pantau,
+                            $OldDataArray,
+                            $NewDataArray
+                        );
+                    }
+                }
+
+                // B. CEK DETAIL BARU YANG DITAMBAHKAN
+                for ($i = 0; $i < $jumdata; $i++) {
+
+                    if (
+                        !empty($kode[$i]) &&
+                        (int) ($id_detail[$i] ?? 0) == 0
+                    ) {
+
+                        $NewDataArray = [
+                            'kodeitem' => $kode[$i],
+                            'qtymohon' => $qty[$i],
+                            'satuan'   => $sat[$i],
+                        ];
+
+                        audit_log_detail(
+                            $input['nomorbukti'],
+                            'MMC',
+                            $kolom_pantau,
+                            null,
+                            $NewDataArray
+                        );
+                    }
+                }
+            }
+
             for ($i = 0; $i < $jumdata; $i++) {
                 $barang = $builderInvBarang->getWhere(['kodeitem' => $kode[$i], 'kdcbg' => $input['cabang_tujuan']])->getRow();
 
@@ -4106,6 +4206,7 @@ class Inventory extends BaseController
                     if ($param == 0) {
                         $datad['nomohon'] = $nobukti;
                         $builderDetail->insert($datad);
+                        audit_log_detail($nobukti, 'MMC', $kolom_pantau, null, $datad);
                     } else {
                         if ($DatamohonCabang->statusid != 3) {
                             $datad['nomohon'] = $input['nomorbukti'];
@@ -4457,10 +4558,10 @@ class Inventory extends BaseController
                 }
                 
                 if($lvldebug == 1){
-                    $debug = '<a class="btn" onclick="ShowMessageLogs(\'' . $value->nomutasi_cabang . '\')"><i class="fas fa-bug"></i></a>';
-                }else{
-                    $debug = '';
-                }
+					$debug = '<a class="btn" onclick="ShowMessageLogs(\'' . $value->nomutasi_cabang . '\', \'MC\')"><i class="fas fa-bug"></i></a>';
+				}else{
+					$debug = '';
+				}
                 $data[] = [
                     $value->nomutasi_cabang,
                     $value->tglrekam,
@@ -5041,7 +5142,7 @@ class Inventory extends BaseController
             }
             
             if($lvldebug == 1){
-                $debug = '<a class="btn" onclick="ShowMessageLogs(\'' . $value->noacc_mutasi . '\')"><i class="fas fa-bug"></i></a>';
+                $debug = '<a class="btn" onclick="ShowMessageLogs(\'' . $value->noacc_mutasi . '\', \'AMC\')"><i class="fas fa-bug"></i></a>';
             }else{
                 $debug = '';
             }
